@@ -1,6 +1,6 @@
 ---
 name: pd-intel-tagging
-description: Use when labelling, organizing, or curating PD Intelligence data — creating a tag, renaming or recoloring one, tagging or untagging posts, accounts, creators, comments or commenters in bulk, building a cohort or campaign label, cleaning up a dataset's tags, or asking "how do I tag these" and "what tags do we have". Covers the write tools create_tag, update_tag, delete_tag and tag_entities, their permission gates, and the inheritance rule that makes bulk tagging cheap.
+description: Use when labelling, organizing, or curating PD Intelligence data — creating a tag, renaming or recoloring one, tagging or untagging posts, accounts, creators, comments or commenters in bulk, building a cohort or campaign label, cleaning up a dataset's tags, or asking "how do I tag these" and "what tags do we have". Also use for smart tags: "make a tag that finds posts about X", "keep tagging posts about X", "why is this post tagged", "why wasn't this tagged", "is my smart tag working", "split this tag into sub-tags". Covers create_tag, update_tag, delete_tag, tag_entities, create_smart_tag, update_smart_tag, create_smart_subtags, get_smart_tag_status and explain_smart_tag_item, their permission gates and confirm steps, and the inheritance rule that makes bulk tagging cheap.
 ---
 
 # PD Intelligence — Tagging & Curation
@@ -76,7 +76,9 @@ new ones. Two steps, every time: `confirm=false` (the default) returns a
 `confirm=true` creates it only after they agree. It tags the last 7 days within
 about a minute, then new items as they arrive; older history is not tagged
 unless the user starts it from the tag's page. A shared (`"dataset"`) smart tag
-needs `tags_manage`; global smart tags do not exist. Optional: `name` (PD
+needs `tags_manage`; global smart tags do not exist. `level` defaults to
+`"post"`; use it unless the user asked for comments or accounts, and ask when
+it is unclear. Optional: `name` (PD
 names it from the description otherwise), `include_tag_ids` to score only
 items already carrying one of those tags ("search within"), and
 `exclude_tag_ids` to skip items carrying any of them.
@@ -87,13 +89,27 @@ items already carrying one of those tags ("search within"), and
 - `get_smart_tag_status(dataset_id, tag_id?)` — one word per tag: `building`,
   `tagging`, `watching` (nothing matched yet), `too_broad` (suggest splitting),
   `waiting` or `failed`, plus `tagged` counts and `bar` (the threshold).
+  `tagged` counts direct assignments only, not what inherits from them; for
+  reach, count `entity_tags` rows as in the bulk workflow below.
 - `explain_smart_tag_item(dataset_id, tag_id, entity_type, entity_id)` — the
   item's `score` against `bar`, the `result` and `why`. `score` is null when
   PD has not re-read the item since the description changed (an earlier
-  version may still have tagged it); report `why` then. Use it to help the
+  version may still have tagged it), or when a person tagged it by hand;
+  report `why` then. It judges only that item's own assignment: a post can
+  score `not_tagged` and still match the tag in every tag-filtered read
+  because its account or creator carries the tag (`entity_tags` row with
+  `is_direct = false`). Check `entity_tags` before telling the user an item
+  is not in the tag. Use it to help the
   user reword the description, then `update_smart_tag` (same
   `confirm=false` review, then `confirm=true`; `paused`, `self_improving` and
-  `reset_votes` live there too; rename with `update_tag`).
+  `reset_votes` live there too; rename with `update_tag`). When the review
+  shows earlier 👍/👎 votes, ask the user before passing `reset_votes=true`,
+  which clears them. When resuming (`paused=false`), `catch_up=true` (the
+  default) reads what arrived while paused; `false` starts from now.
+- **Do not hand-tag accounts or creators with a post-level smart tag**
+  (`tag_entities`) unless the user means "every post from them belongs".
+  Inheritance pulls all their posts into the tag whatever PD scored them, and
+  those posts quickly outnumber the ones PD matched.
 - `create_smart_subtags(dataset_id, tag_id)` — splits a tag into smart
   sub-tags; with no `options`, the review call proposes a split. Pass
   `pick_one=true` when the options are alternatives (supports / opposes) so
