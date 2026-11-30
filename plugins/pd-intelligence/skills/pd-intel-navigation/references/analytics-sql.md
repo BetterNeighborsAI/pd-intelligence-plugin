@@ -111,7 +111,8 @@ Read the exact list and columns from the tool description. The shape:
   (`comment_id`); no row means the comment was never measured.
 - `daily_summaries` — the stored daily brief, one row per day, history
   included: `summary_date`, `narrative_text`, and `top_posts`, `top_creators`,
-  `top_accounts`, `growth_highlights` as JSON text (any may be empty),
+  `top_accounts`, `growth_highlights` as JSON text (often NULL on every row;
+  `narrative_text` is the dependable column),
   `ai_model_used`, `generated_at`. A brief is generated after its day ends, so
   the newest row is usually yesterday's.
 - `post_sounds`, `sounds`, `songs` — music behind TikTok and Instagram posts.
@@ -228,8 +229,7 @@ collecting it now.
 **The daily brief** — the latest, or any past day's:
 
 ```sql
-SELECT summary_date, narrative_text, top_posts, top_creators, top_accounts,
-       growth_highlights
+SELECT summary_date, narrative_text
 FROM daily_summaries
 ORDER BY summary_date DESC
 LIMIT 1

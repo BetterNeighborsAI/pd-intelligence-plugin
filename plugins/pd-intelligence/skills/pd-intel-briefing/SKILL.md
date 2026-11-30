@@ -40,12 +40,15 @@ mandatory template — but never pad with unverified claims.
    `get_totals` calls (the period and the one before it) instead, made one
    after the other: concurrent `get_totals` calls can time out.
 3. **Narrative**: the stored daily brief is the `daily_summaries` table in
-   `run_analytics_sql` — `SELECT summary_date, narrative_text, top_posts,
-   top_creators, top_accounts FROM daily_summaries ORDER BY summary_date DESC
-   LIMIT 1` for the latest (usually yesterday's), or every day of the period
-   for a weekly briefing (it loads whole, so a `WHERE summary_date` filter is
-   safe here). A brief may legitimately say there was no activity — report
-   that honestly rather than inventing highlights.
+   `run_analytics_sql` — `SELECT summary_date, narrative_text FROM
+   daily_summaries ORDER BY summary_date DESC LIMIT 1` for the latest
+   (usually yesterday's), or every day of the period for a weekly briefing (it
+   loads whole, so a `WHERE summary_date` filter is safe here). The
+   `narrative_text` carries the day's story with post links. The JSON columns
+   (`top_posts`, `top_creators`, `top_accounts`, `growth_highlights`) are
+   often NULL on every row: check before relying on them, and take top posts
+   and creators from steps 4 and 5 instead. A brief may legitimately say there
+   was no activity — report that honestly rather than inventing highlights.
 4. **Top content**: `run_analytics_sql` over `posts` JOIN
    `post_metrics_latest` (`ON post_metrics_latest.post_id = posts.id`),
    `ORDER BY views DESC LIMIT 10`, with the period passed as the
