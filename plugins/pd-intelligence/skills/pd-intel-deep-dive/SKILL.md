@@ -52,7 +52,9 @@ quotes, counts, and ids — not vibes.
    topic or period, not one post. State both numbers and the share, and say
    how many held comments you read, before generalizing.
 4. **Read actual comments**: `search_comments` with `post_id` (or `search`
-   keywords), two passes:
+   keywords with `date_from`/`date_to`: a text search with no date, post,
+   thread or commenter covers only the last 30 days and says so in
+   `default_date_from`), two passes:
    - `sort_by: "likes"` — what the audience endorses (top comments).
    - `sort_by: "comment_timestamp"` — how the reaction is evolving.
    Sample 25-50 before characterizing sentiment; quote 3-5 representative

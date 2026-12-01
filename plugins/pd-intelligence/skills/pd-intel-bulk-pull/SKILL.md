@@ -144,7 +144,10 @@ row.
 
 For posts, run `SELECT count(*) FROM posts p` (plus any keyword condition)
 with the **real arguments**; for comments, call `search_comments` with the real
-filters and `page_size: 1`, ignore the item and read `total`. One cheap call
+filters, the pull's full `date_from`/`date_to`, and `page_size: 1`, ignore the
+item and read `total`. A text `search` with no date, post, thread or commenter
+covers only the last 30 days; if the result carries `default_date_from`, that
+`total` is a 30-day count, not the job size. One cheap call
 tells you how big the job is, which partition strategy to use, and gives you
 the number to reconcile against at the end. On the SQL count, check `notes`
 too: a truncated load means the count is short and the job needs narrower
@@ -405,5 +408,11 @@ The rest of the discipline:
   pull returns posts whose *account or creator* carries the tag, not only
   posts tagged directly. That's usually what people want — but say which you
   measured.
+- **Recent comment partitions are still filling in.** Comments on most
+  platforms arrive about three days after they are written, so a partition
+  whose `date_to` falls in the last three days will grow after you pull it.
+  Note that in the manifest and re-pull it once it settles. For recent
+  conversation in SQL, `date_basis: "collected"` windows on when PD collected
+  the row instead.
 - **An empty dataset looks like a failed pull.** If preflight `total` is 0,
   check `get_totals` before concluding the filters are wrong.
