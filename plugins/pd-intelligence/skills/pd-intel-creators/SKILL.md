@@ -246,7 +246,10 @@ each such call**, naming the account and the consequence.
 - **Normalize before comparing**: raw views favor prolific posters and big
   platforms. Use the per-post averages the search tools return
   (`avg_views_per_post`, `avg_likes_per_post`) and follower-relative
-  measures, and say which you used.
+  measures, and say which you used. Check `reply_count` first: replies (X,
+  Threads) count in `total_posts`, so the per-post averages divide by them
+  too, and a creator who replies a lot reads low. When it is large, compare on
+  original posts with `run_analytics_sql` (`WHERE NOT is_reply`).
 - **Handle `engagement_rate` carefully — it is the main way creator rankings
   go wrong.** It is `(likes + comments + shares) * 100 / views`, forced to
   `0.0` whenever views are `0`. Bluesky never publishes views (Threads only from September 2026),
@@ -262,7 +265,9 @@ each such call**, naming the account and the consequence.
   while leaving `total_views` alone. A creator's rate is the views-weighted
   aggregate of their handles, so a creator-vs-account gap is a real mix effect
   across their accounts, not a methodology difference. Still name the grain you
-  are reporting.
+  are reporting. To roll up a subset of accounts (one creator's TikTok and
+  Instagram, say), use `sum(viewed_engagements) * 100 / sum(total_views)` over
+  the `search_accounts` rows, never an average of their `engagement_rate`.
 - **Mind the platform mix before calling anyone weak.** A creator who posts on
   Instagram contributes no share or save counts at all, so any
   likes+comments+shares measure understates them against a TikTok creator.
