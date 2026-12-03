@@ -85,7 +85,9 @@ mandatory template — but never pad with unverified claims.
    collected", not "no discussion". Its `capture` block says, per platform,
    what share of the platform's own comment count PD holds (comments are
    collected once, about three days after the post): quote it when a count
-   here is compared with the number shown on the post. For what the
+   here is compared with the number shown on the post. A platform missing
+   from `capture.platforms` has no measured share; say so rather than
+   borrowing another platform's. For what the
    conversation is newly about, `get_rising_terms` with the same window
    returns the terms rising and falling against the previous period; read
    its `note` when the window ends in the last three days.

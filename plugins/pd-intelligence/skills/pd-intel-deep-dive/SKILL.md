@@ -49,7 +49,9 @@ quotes, counts, and ids — not vibes.
    in `post_metrics_latest` is the exact share held; quote that. The
    `capture` block is a platform average (`stored_pct` against the
    platform's count today, `collection_pct` at collection), so use it for a
-   topic or period, not one post. State both numbers and the share, and say
+   topic or period, not one post. A platform missing from
+   `capture.platforms` has no measured share: say so, and never borrow
+   another platform's. State both numbers and the share, and say
    how many held comments you read, before generalizing.
 4. **Read actual comments**: `search_comments` with `post_id` (or `search`
    keywords with `date_from`/`date_to`: a text search with no date, post,
