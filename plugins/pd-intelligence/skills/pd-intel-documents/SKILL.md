@@ -12,7 +12,7 @@ no PD Intelligence account. These tools cover the whole lifecycle:
 
 | Goal | Tool |
 |------|------|
-| Create a document / replace one you own | `publish_document` |
+| Create a document / replace one you own or edit as an Editor | `publish_document` |
 | Change who can see a document you own (or edit, while the owner lets Editors share) | `share_document` |
 | Check how any readable document is shared | `get_document_sharing` |
 | Find a document you can read | `list_documents` |
@@ -159,6 +159,8 @@ above it, so `move_to_folder(folder_id, document_ids)` is itself a share:
 whoever can read the destination reads the document. `create_folder(name,
 parent_folder_id?)` makes one where `can_edit` is true. `move_to_folder`
 moves each item on its own and reports `failures` per item; check them.
+Because a move shares, name the destination folder's audience (its people,
+datasets and organizations) and get the user's go-ahead before moving.
 
 ## Find and read
 
@@ -167,7 +169,7 @@ moves each item on its own and reports `failures` per item; check them.
   a dataset you hold MCP access on. `query` is a full-text search over title,
   description **and body** (English stemming, last word as a prefix); results
   come best match first and each row carries a `snippet` of the matching
-  words. `limit` defaults to 50. Drafts never appear. Rows include
+  words and `snippet_matches`, the terms that hit. `limit` defaults to 50. Drafts never appear. Rows include
   `owner_email`, `folder_id`, `is_global`, `size_bytes` and `version` (the
   `expected_version` to pass when you revise).
 - `read_document(document_id)` returns that metadata plus `content`, the
@@ -205,8 +207,8 @@ or source links in it.
 ## Typical flows
 
 - **Deliver a report:** build it with `pd-intel-report` → `publish_document`
-  with the right `mime_type` and the
-  source `dataset_id` → `share_document` to
+  with the right `mime_type` (and the source `dataset_id` only when you hold
+  `documents_manage` on it; otherwise omit it) → `share_document` to
   the requested audience → confirm with title, audience, and the right link.
   When the audience includes anyone outside the org, say explicitly that they
   were **not** notified and hand over `reader_url`.
