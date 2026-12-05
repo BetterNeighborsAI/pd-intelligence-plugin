@@ -1,6 +1,6 @@
 ---
 name: pd-intel-documents
-description: Use when publishing, updating, sharing, or finding documents on PD Docs, PD Intelligence's document surface — "push this report to PD Intelligence", "publish this briefing or deck", "share this document with the team", "share it to a dataset", "send it to someone outside the org", "make it public", "get a shareable link", "who can see this document", "revoke access", "update the published report", "find the document I published", "read that document back". Covers publish_document, share_document, get_document_sharing, list_documents and read_document, the folder tools (list_folders, create_folder, move_to_folder), plus the sandbox every published HTML document renders in. To build the document itself, use pd-intel-report.
+description: Use when publishing, updating, sharing, or finding documents on PD Docs, PD Intelligence's document surface — "push this report to PD Intelligence", "publish this briefing or deck", "share this document with the team", "share it to a dataset", "send it to someone outside the org", "make it public", "get a shareable link", "who can see this document", "revoke access", "update the published report", "find the document I published", "read that document back", "change one number in the report", "upload this file to PD Docs". Covers publish_document, edit_document, the large-document upload (begin_document_upload, append_document_chunk, finish_document_upload), share_document, get_document_sharing, list_documents, read_document and get_document_download_url, the folder tools (list_folders, create_folder, move_to_folder), plus the sandbox every published HTML document renders in. To build the document itself, use pd-intel-report.
 ---
 
 # PD Docs — Publishing, Sharing & Reading Documents
@@ -13,15 +13,20 @@ no PD Intelligence account. These tools cover the whole lifecycle:
 | Goal | Tool |
 |------|------|
 | Create a document / replace one you own or edit as an Editor | `publish_document` |
+| Publish a large body or one already in a file | `begin_document_upload` → `curl -T` or `append_document_chunk` → `finish_document_upload` |
+| Change part of a document (a number, a sentence, a section) | `edit_document` |
 | Change who can see a document you own (or edit, while the owner lets Editors share) | `share_document` |
 | Check how any readable document is shared | `get_document_sharing` |
 | Find a document you can read | `list_documents` |
-| Read one document's body | `read_document` (the whole body, one call) |
+| Read one document's body | `read_document` (100,000 characters per page) |
+| Save a body to a file without reading it | `get_document_download_url` |
 | See, make, or file into folders | `list_folders`, `create_folder`, `move_to_folder` |
 
-`publish_document`, `share_document`, `create_folder` and `move_to_folder`
-write; the rest read. There is no chunked upload or download-link tool: the
-body goes in and comes out of `publish_document` / `read_document` whole.
+`publish_document`, `edit_document`, the upload tools, `share_document`,
+`create_folder` and `move_to_folder` write; the rest read. Every byte you put
+in `content` or read back is a token, so move bodies **around** the
+conversation when you can: upload from a file, edit in place, download to a
+file.
 The server has other write tools outside this skill — tags and creators (see
 `pd-intel-tagging` and `pd-intel-creators`) — but none of them are involved
 here: publishing a document never changes tracked source data.
@@ -38,17 +43,36 @@ here: publishing a document never changes tracked source data.
   `mime_type` to keep the current type (passing one converts the document).
 - Body limit is 5 MB of UTF-8 text. Large self-contained HTML decks can
   exceed this — check the size first and trim embedded assets if needed.
-- Every byte of `content` is a token you write out, so keep rendered HTML
-  lean (no embedded fonts or large images) rather than hoping for an upload
-  path — there is none.
+- **Over ~100 KB, or already in a file: upload instead of `publish_document`.**
+  `begin_document_upload(mime_type?, dataset_id?, document_id?, expected_version?)`
+  returns `upload_token` and `upload_url` (both last one hour). With a shell,
+  send the file in one line — no bytes pass through you:
+  `curl -sT deck.html --fail-with-body "UPLOAD_URL"`. Without one, send
+  ~100 KB pieces with `append_document_chunk(upload_token, index, content)`,
+  `index` from 0 (at most 1 MB a piece, 64 pieces). Then
+  `finish_document_upload(upload_token, title, description?)` publishes it
+  with the same checks and result as `publish_document`. A missing piece is
+  named in the error — send it and finish again. Finishing twice returns the
+  same document, never a duplicate.
 - `mime_type: "text/uri-list"` saves a link instead of a body (one http(s)
   URL on the first line, optionally a blank line and the prompt that made it)
   — the way to file a Claude artifact in PD Docs without copying it. PD Docs
   never fetches the target, and sharing the link document does not grant
   access to it.
-- To revise safely, pass `expected_version` (the `version` you last read):
-  if someone else saved since, the call errors and writes nothing. An Editor
-  on the document may update it too, not only the owner.
+- **Every change to an existing document needs `expected_version`** — the
+  `version` you last read (in the publish result, `list_documents` and
+  `read_document`). Missing or stale, the call writes nothing and the error
+  names the live version: read the document again before retrying, so you
+  never overwrite a teammate's save. This applies to `publish_document` with
+  `document_id`, `edit_document`, and `begin_document_upload` with
+  `document_id`. An Editor on the document may update it too, not only the
+  owner.
+- **For a small change, `edit_document`, not a republish:**
+  `edit_document(document_id, edits, expected_version)` with `edits` as
+  `[{old_text, new_text}]` (at most 64, applied in order). Each `old_text` must
+  occur exactly once in the body — include enough surrounding text to make it
+  unique. If any edit cannot apply, nothing is saved. A saved link has no body
+  to edit.
 - `dataset_id` records provenance only; it grants nobody access, and setting
   it requires the `documents_manage` capability on that dataset. Access is
   entirely `share_document`'s job.
@@ -172,18 +196,25 @@ datasets and organizations) and get the user's go-ahead before moving.
   words and `snippet_matches`, the terms that hit. `limit` defaults to 50. Drafts never appear. Rows include
   `owner_email`, `folder_id`, `is_global`, `size_bytes` and `version` (the
   `expected_version` to pass when you revise).
-- `read_document(document_id)` returns that metadata plus `content`, the
-  whole body as text, in one call. Check `size_bytes` from `list_documents`
-  first: bodies run up to several MB, and when the `snippet` already answers
-  the question, skip the read. A saved link also carries `link`:
-  `{url, prompt}`.
+- `read_document(document_id, offset?, max_chars?)` returns that metadata plus
+  `content`, one page of the body: the first 100,000 characters by default (at
+  most 500,000). `has_more` and `next_offset` say where the next page starts.
+  Check `size_bytes` from `list_documents` first: bodies run up to several MB,
+  and when the `snippet` already answers the question, skip the read. A saved
+  link also carries `link`: `{url, prompt}`.
+- `get_document_download_url(document_id)` returns a 15-minute
+  `download_url` — with a shell, `curl -sf -o doc.html "DOWNLOAD_URL"` saves
+  the whole body to a file without reading it into the conversation. It
+  works for anyone holding it until it expires: it is for you, never for
+  sharing. `null` means the server cannot sign one; use `read_document`.
 - The `id` comes back as a **string**, and timestamps use `Z` wire format.
 - A draft, a document you cannot reach, and an id that never existed all fail
   **identically** — so a not-found tells you nothing about whether the document
   exists. Don't infer one from the other.
 
 Use these to revise a document whose id you no longer have: `list_documents`
-with a `query` on its title, then `publish_document` with that `document_id`.
+with a `query` on its title, then `edit_document` or `publish_document` with
+that `document_id` and its `version`.
 
 ## Where documents land
 
@@ -207,7 +238,7 @@ or source links in it.
 ## Typical flows
 
 - **Deliver a report:** build it with `pd-intel-report` → `publish_document`
-  with the right `mime_type` (and the source `dataset_id` only when you hold
+  (or, over ~100 KB or from a file, the upload) with the right `mime_type` (and the source `dataset_id` only when you hold
   `documents_manage` on it; otherwise omit it) → `share_document` to
   the requested audience → confirm with title, audience, and the right link.
   When the audience includes anyone outside the org, say explicitly that they
@@ -216,8 +247,8 @@ or source links in it.
   title → `read_document` if you need the body back.
 - **Revise in place:** find the `id` and `version` (both are in the publish
   response; otherwise `list_documents` with a `query` on the title) →
-  `publish_document` with `document_id` and `expected_version`, omitting
-  `mime_type`.
+  `edit_document` for a small change; for a rewrite, `publish_document` (or the
+  upload) with `document_id` and `expected_version`, omitting `mime_type`.
 - **Audience audit:** `get_document_sharing` → report visibility,
   datasets, organizations, `is_global`, (if owner) recipients and public
   link, and the `folder` audience: an empty `shared_with` does not mean

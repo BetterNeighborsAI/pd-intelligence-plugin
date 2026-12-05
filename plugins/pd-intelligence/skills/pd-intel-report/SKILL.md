@@ -138,12 +138,15 @@ Offer it every time — an artifact sitting in a local file is not delivered.
    deck (`text/markdown` for a plain writeup), the dataset it covers as
    `dataset_id` for provenance (it needs `documents_manage` on that dataset; if
    the call is refused for it, publish without `dataset_id`), and a one-line
-   `description` naming the period and audience. Mind the 5 MB body cap. The body goes through
-   `publish_document` whole — there is no upload flow — so every byte of a
-   rendered deck is a token you write out; keep embedded assets small.
+   `description` naming the period and audience. Mind the 5 MB body cap. Every byte of `content` is a
+   token you write out, so for a rendered deck over ~100 KB or one already in a
+   file, use the upload in `pd-intel-documents` (`begin_document_upload` →
+   `curl -T` → `finish_document_upload`) instead; keep embedded assets small
+   either way.
 2. **Keep the returned `id` and `version`.** Re-rendering later updates the same
-   document via `document_id`, with `expected_version` set to the `version`
-   you last saw so a teammate's newer save is refused rather than overwritten;
+   document via `document_id`, with `expected_version` (required) set to the
+   `version` you last saw so a teammate's newer save is refused rather than
+   overwritten; a small fix is `edit_document`, not a re-render;
    publishing the same title again just creates a duplicate.
 3. Ask who should see it, then `share_document`. Pass `visibility: "public"`
    only when the user asked for a public link. Targets that fail (a dataset
