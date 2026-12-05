@@ -166,6 +166,7 @@ Distribute puts it in PD Docs. Curation (`pd-intel-tagging`), bulk extraction
 | Corpus-level stats: totals, medians, percentiles, distributions, cohorts, custom joins | `run_analytics_sql` — read-only DuckDB SQL, **the main read surface**. See `references/analytics-sql.md` for the lookup patterns; pass windows as the `date_from`/`date_to`/`platform`/`tag_names`/`account_ids` **arguments**, never as SQL `WHERE` clauses; name the text columns you need; aggregate in SQL (500-row result cap) |
 | Top posts, or underperformers of any entity type | `get_leaderboard` (`entity_type`, `mode`) — no date window |
 | Creators or accounts ranked by a chosen metric, optionally for a period | `search_creators` / `search_accounts` with `sort_by`, `sort_order`, `start_date`/`end_date` |
+| Compare an account, creator or post with others its own size (big accounts dominate raw rankings) | pass `size_tiers` (`nano` <10K, `micro`, `mid`, `macro`, `mega` 1M+, `unknown`) to `search_accounts`, `search_creators` (sized by main channel, else biggest account), `get_leaderboard` (posts only) or `run_analytics_sql`; to read one size's audience, to `get_comment_summary`, `search_comments`, `list_commenters` or `get_rising_terms`. `search_accounts` rows carry `size_tier` |
 | Comment activity overview | `get_comment_summary` (dataset-wide or one post) |
 | Find/filter comments | `search_comments` (reads the full comment tables) |
 | Full reply thread of a comment | `search_comments(root_comment_id=…)` — root plus every reply, oldest first (see pitfall below) |
@@ -216,7 +217,9 @@ Distribute puts it in PD Docs. Curation (`pd-intel-tagging`), bulk extraction
   entities that reported views, so it is not a complete census — say so rather
   than implying nothing else underperformed. On posts, hidden Instagram likes
   (`likes: -1`) sort first with a negative `engagement_rate`: drop those rows
-  and ask for a bigger `limit` (max 50).
+  and ask for a bigger `limit` (max 50). Account and creator rows sum those
+  `-1`s, so a negative `total_likes` means hidden likes dragged the rate down:
+  treat that row as unknown, not weak.
 - **Report totals, not page counts.** Search tools paginate (default 25,
   max 100 per page) and return `total` — cite the total, and page through
   only when you actually need more items. In SQL, count with `count(*)` rather

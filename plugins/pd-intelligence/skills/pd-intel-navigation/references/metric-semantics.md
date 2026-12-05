@@ -122,7 +122,9 @@ engagement **ascending** (with reach descending, so "had reach, nothing landed"
 outranks low-reach ties) and caps to `limit`. Read these top-down, after one
 check: the post list does not clamp hidden Instagram likes, so `likes: -1` rows
 sort first with a negative `engagement_rate`. They are not underperformers.
-Drop them, asking for a bigger `limit` (max 50) if needed.
+Drop them, asking for a bigger `limit` (max 50) if needed. Account and
+creator rows sum those `-1`s into `total_likes`: a negative `total_likes`
+means hidden likes pulled the rate down, so drop that row the same way.
 
 Two consequences worth stating in a report:
 
