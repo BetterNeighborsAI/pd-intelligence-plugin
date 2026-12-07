@@ -86,6 +86,12 @@ it into the spine, whatever format you are about to render.
   other, not in parallel: concurrent `get_totals` calls can time out where
   the same calls run singly return. If one still times out, use the fallback
   in `pd-intel-navigation` and name the tool in the method note.
+  A window that ends in the last few days is not finished: `total_comments`
+  and `total_commenters` count by comment date, and comments arrive about
+  three days after they are written; `total_views` counts views on posts
+  published in the window, which are still young. Against a finished prior
+  window both read as a drop that is not real. End both windows three days
+  back, or say in the method note that the last days are still filling in.
 
 ## Fourth: render
 
