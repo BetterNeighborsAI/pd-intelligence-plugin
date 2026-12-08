@@ -91,8 +91,13 @@ items already carrying one of those tags ("search within"), and
   `waiting` or `failed`, plus `tagged` counts and `bar` (the threshold).
   `tagged` counts direct assignments only, not what inherits from them; for
   reach, count `entity_tags` rows as in the bulk workflow below.
+  `history_fill` says whether tagging of older history was started from the
+  tag's page and how far back it has got; when it was never started, an old
+  item is untagged because PD never read it, not because it failed the bar.
 - `explain_smart_tag_item(dataset_id, tag_id, entity_type, entity_id)` — the
-  item's `score` against `bar`, the `result` and `why`. `score` is null when
+  item's `score` against `bar`, the `result` (`tagged`, `close_call`,
+  `not_tagged`, `removed`, or `inherited` for a comment counted through its
+  tagged post) and `why`. `score` is null when
   PD has not re-read the item since the description changed (an earlier
   version may still have tagged it), or when a person tagged it by hand;
   report `why` then. It judges only that item's own assignment: a post can
@@ -102,7 +107,8 @@ items already carrying one of those tags ("search within"), and
   is not in the tag. Use it to help the
   user reword the description, then `update_smart_tag` (same
   `confirm=false` review, then `confirm=true`; `paused`, `self_improving` and
-  `reset_votes` live there too; rename with `update_tag`). When the review
+  `reset_votes` live there too, and `level` switches what it tags but only
+  together with a new `description`; rename with `update_tag`). When the review
   shows earlier 👍/👎 votes, ask the user before passing `reset_votes=true`,
   which clears them. When resuming (`paused=false`), `catch_up=true` (the
   default) reads what arrived while paused; `false` starts from now.
@@ -113,7 +119,9 @@ items already carrying one of those tags ("search within"), and
 - `create_smart_subtags(dataset_id, tag_id)` — splits a tag into smart
   sub-tags; with no `options`, the review call proposes a split. Pass
   `pick_one=true` when the options are alternatives (supports / opposes) so
-  each item gets at most one. Create with `confirm=true` and the agreed
+  each item gets at most one; with `pick_one=true`, `level` names the one level
+  it sorts (`post`, `comment` or `account`, one the tag holds). Create with
+  `confirm=true` and the agreed
   `options` only.
 
 Tagged items are read the usual way: `list_tags`, the tag filters on the
@@ -177,7 +185,8 @@ rather than reporting a bigger change than happened.
 
 - `update_tag` changes only the fields you pass; assignments survive untouched.
   Moving a tag between scopes needs permission in the **target** scope, so
-  promoting a personal tag to a dataset tag needs `tags_manage`.
+  promoting a personal tag to a dataset tag needs `tags_manage`. A tag's
+  sub-tags move with it; a sub-tag cannot change scope on its own.
 - **`delete_tag` destroys the tag and every assignment of it, permanently.**
   Confirm explicitly, and quote `usage_count` from `list_tags` (direct
   assignments) plus the inherited reach from `entity_tags`, so the user knows
