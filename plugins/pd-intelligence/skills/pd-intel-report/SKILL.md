@@ -79,7 +79,9 @@ it into the spine, whatever format you are about to render.
 - **Cite the source URL** for every claim about a specific post.
 - **Check where each delta came from.** `get_totals` `deltas` always compare
   the last `comparison_days` ending today, whatever `date_from`/`date_to` say,
-  and each `value` is the dataset's all-time total, not the period's count. For
+  each `value` is the dataset's all-time total and each `delta` is how much it
+  grew in those days (`active_accounts` alone is the period's count with a
+  change against the days before), so neither is the period's KPI. For
   a past period (last week, last month), take the KPI from the windowed
   top-level fields and get the comparison from a second `get_totals` call on
   the prior window of the same length. Make the two calls one after the

@@ -35,8 +35,14 @@ mandatory template — but never pad with unverified claims.
    (`{value, delta, delta_label}` per metric) are your "what changed"
    backbone — including the per-platform post counts under `platforms`.
    They always cover the last N days ending today, independent of
-   `date_from`/`date_to`, and each `value` is the all-time total, not the
-   period's count. For a period that ended before today, compare two windowed
+   `date_from`/`date_to`. For the running totals (`total_posts`,
+   `total_views`, `total_followers`, `total_accounts`, `total_creators`,
+   `platforms`) `value` is the all-time total and `delta` is how much it grew
+   in those N days, not a change against the N days before: `total_posts`
+   delta is the posts published in the period, and `total_views` delta is
+   views gained by every post, old ones included. `active_accounts` is the
+   exception: `value` is the accounts that posted in the last N days and
+   `delta` is the change from the N days before. For a period that ended before today, compare two windowed
    `get_totals` calls (the period and the one before it) instead, made one
    after the other: concurrent `get_totals` calls can time out.
 3. **Narrative**: the stored daily brief is the `daily_summaries` table in
@@ -55,7 +61,9 @@ mandatory template — but never pad with unverified claims.
    `date_from`/`date_to` **arguments**, not a `WHERE`. For depth, a second
    pass by engagement rate computed in SQL over posts with views — see the
    navigation skill's `references/analytics-sql.md`. Cite `post_url`, author,
-   and metrics.
+   and metrics. Instagram stores hidden like counts as `likes = -1`: use
+   `greatest(likes, 0)` in sums, rates and medians, and say "likes hidden"
+   rather than quoting `-1`.
 5. **Who's driving it**: `search_creators` (and `search_accounts` if useful)
    with `start_date`/`end_date` set to the period and `sort_by: "total_views"`
    — `get_leaderboard` has no date window, so its creator and account
@@ -72,7 +80,11 @@ mandatory template — but never pad with unverified claims.
    real. Use `get_leaderboard` with
    `mode: "needs_attention"` for underperformers worth flagging on any entity
    type — it applies a 50-view floor and sorts engagement ascending, so it
-   ranks only entities that reported views.
+   ranks only entities that reported views. In both tools a negative
+   `total_likes` (or a `0`/negative `engagement_rate` on a row with views)
+   means the account hides its likes, summed as `-1` per post: those rows
+   often fill the top of `needs_attention`, so set them aside and never call
+   them underperformers.
 6. **Audience reaction**: `get_comment_summary` with `date_from`/`date_to`.
    The `timeline` reveals spikes — name the dates and find what caused them
    (its `top_posts` section, or `run_analytics_sql` on posts with that day as
@@ -104,7 +116,7 @@ mandatory template — but never pad with unverified claims.
   page — a share of a total, a median, a distribution — use `run_analytics_sql`
   and pass the window as `date_from`/`date_to` arguments, not as SQL.
 - **Don't report platform behavior as a data problem.** A zero view count on
-  Threads or an Instagram photo means the platform doesn't publish that metric,
+  Bluesky, a Threads post from before September 2026 or an Instagram photo means the platform doesn't publish that metric,
   not that the week was weak or the pipeline broke. Never average post-level
   `engagement_rate` — it is `0.0` on every no-view post, so the average
   penalizes creators for where they post.
