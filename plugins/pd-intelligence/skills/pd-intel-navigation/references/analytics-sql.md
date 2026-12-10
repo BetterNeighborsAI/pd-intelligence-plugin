@@ -72,9 +72,9 @@ cached, source, load_ms, query_ms}`.
   never select raw rows and count them yourself. Long `post_text` columns hit
   the character cap well before 500 rows — select the text only for the rows
   you will read.
-- **Loaded tables are cached per user for about 3 minutes**, keyed on the
-  dataset and the narrowing arguments, so iterating on the same slice is cheap.
-  The flip side: a change made elsewhere in the last few minutes may not be in
+- **Loaded tables are cached per user for up to 15 minutes (900 s)**, keyed on
+  the dataset and the narrowing arguments, so iterating on the same slice is cheap.
+  The flip side: a change made elsewhere in the last 15 minutes may not be in
   it yet (`cached` and `notes` say so). A write through this server's own write
   tools clears the cache for that dataset.
 - One query per user runs at a time. "Sandbox is busy — retry in a few

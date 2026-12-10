@@ -76,8 +76,9 @@ LIMIT 500
 - Read `notes` on every page. If the partition's `posts` load was truncated
   (500,000 rows), the partition is too big — split it finer; never cache a
   truncated load as complete.
-- The loaded copy is reused for about 3 minutes per user and filter set, so
-  the pages of one partition read the same snapshot while it lasts.
+- The loaded copy is reused for up to 15 minutes (900 s) per user and filter
+  set, so the pages of one partition read the same snapshot while it lasts;
+  `notes` says how old it is.
 - **Run SQL partitions one after another, even across subagents.** Each user
   has one query in flight and only a few sandboxes are kept per server, so
   parallel partitions evict each other's loads and fail with "sandbox is
@@ -88,8 +89,9 @@ LIMIT 500
 The search tools are offset-paginated (`page`, `page_size` max 100) and
 return `{items, total, page, page_size, total_pages}`.
 
-`search_comments` has no account filter (only `post_id`, `commenter_id`,
-tags, platform and dates). For comments scoped to accounts, keyset-page the
+`search_comments` has no account filter (only `post_id`, `root_comment_id`,
+`commenter_id`, tags, platform, `size_tiers`, `is_author_reply`, `search` and
+dates). For comments scoped to accounts, keyset-page the
 SQL `comments` table instead (`WHERE c.id > LAST_ID ORDER BY c.id LIMIT 500`)
 with `account_ids` and the partition's window as arguments, and read `notes`
 for truncation as for posts. Join `comment_metrics_latest` for `likes` and
@@ -158,7 +160,7 @@ months — I'll pull in monthly partitions." A user who expected 500 rows
 should get a chance to narrow the filters first.
 
 Note `total` comes from a separate count query than the page query (and a
-SQL count from a snapshot up to a few minutes old), so it is a
+SQL count from a snapshot up to 15 minutes old), so it is a
 **reconciliation signal, not gospel**. A small drift on a live dataset is
 expected; a large gap is a real problem.
 
