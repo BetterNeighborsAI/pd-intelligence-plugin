@@ -45,7 +45,13 @@ breakdowns, and time-windowed metrics.
    followers sort as `total_followers` on creators, `followers_count` on
    accounts, and the wrong name is refused), `sort_order`, and `start_date`/`end_date` to window the metrics. They rank
    by any metric with the dashboard's account-math rules, and each row already
-   carries `avg_views_per_post` and `avg_likes_per_post`. With a window, each
+   carries `avg_views_per_post` and `avg_likes_per_post`. Big accounts
+   dominate any raw ranking, so to rank creators or accounts against others
+   their own size pass `size_tiers` (comma-separated: `nano` <10K, `micro`
+   10K-100K, `mid` 100K-500K, `macro` 500K-1M, `mega` 1M+, `unknown`) to
+   `search_creators` (sized by the main channel, else the biggest account) or
+   `search_accounts` (each row carries its `size_tier`); `get_leaderboard`
+   takes `size_tiers` for posts only. With a window, each
    post counts at its last daily snapshot on or before `end_date`, so posts
    from the window's final day or two read low; for current numbers use
    `run_analytics_sql` on `post_metrics_latest`. `get_leaderboard`
@@ -246,7 +252,8 @@ each such call**, naming the account and the consequence.
 - **Normalize before comparing**: raw views favor prolific posters and big
   platforms. Use the per-post averages the search tools return
   (`avg_views_per_post`, `avg_likes_per_post`) and follower-relative
-  measures, and say which you used. Check `reply_count` first: replies (X,
+  measures, compare within a size tier (`size_tiers`, step 1), and say which
+  you used. Check `reply_count` first: replies (X,
   Threads) count in `total_posts`, so the per-post averages divide by them
   too, and a creator who replies a lot reads low. When it is large, compare on
   original posts with `run_analytics_sql` (`WHERE NOT is_reply`).
