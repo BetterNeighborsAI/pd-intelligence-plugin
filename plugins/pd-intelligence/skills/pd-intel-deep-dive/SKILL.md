@@ -39,7 +39,16 @@ quotes, counts, and ids — not vibes.
 2. **Post facts**: the same join with `WHERE p.id = …` for the focal
    post(s) — metrics, `post_url`, `content_type` — plus their tags from
    `entity_tags` (`entity_type = 'post'`; `is_direct` separates direct tags
-   from ones inherited from the account or creator).
+   from ones inherited from the account or creator). For a video, read
+   what it says before judging the reaction: `run_analytics_sql` with
+   `post_ids` and SQL over `transcript_segments` (`seq`, `start_s`,
+   `end_s`, `text`). To find which videos say a phrase, pass
+   `transcript_phrase` with the window and query `transcript_hits`. Both
+   page: follow `transcript_pages` (`next_after_seq` per post for
+   segments, `next_before_published_at` / `next_before_post_id` for hits,
+   passed back as `after_seq` / `before_published_at` / `before_post_id`).
+   Only finished transcripts are searched, so zero hits is not proof the
+   words were never said.
 3. **Reaction shape**: `get_comment_summary` with `post_id` for one post, or
    date-filtered for a topic/period. Gives volume, unique commenters,
    author-reply rate, timeline, and the most-discussed posts. These count

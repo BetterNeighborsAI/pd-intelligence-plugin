@@ -167,6 +167,7 @@ Distribute puts it in PD Docs. Curation (`pd-intel-tagging`), bulk extraction
 | Top posts, or underperformers of any entity type | `get_leaderboard` (`entity_type`, `mode`) — no date window |
 | Creators or accounts ranked by a chosen metric, optionally for a period | `search_creators` / `search_accounts` with `sort_by`, `sort_order`, `start_date`/`end_date` |
 | Compare an account, creator or post with others its own size (big accounts dominate raw rankings) | pass `size_tiers` (`nano` <10K, `micro`, `mid`, `macro`, `mega` 1M+, `unknown`) to `search_accounts`, `search_creators` (sized by main channel, else biggest account), `get_leaderboard` (posts only) or `run_analytics_sql`; to read one size's audience, to `get_comment_summary`, `search_comments`, `list_commenters` or `get_rising_terms`. `search_accounts` rows carry `size_tier` |
+| What a video says (spoken words) | `run_analytics_sql` with `post_ids` → `transcript_segments`, or `transcript_phrase` (plus dates) → `transcript_hits`; page with `transcript_pages` (`after_seq`, `before_published_at` / `before_post_id`). Only finished transcripts are searched: zero hits is not absence |
 | Comment activity overview | `get_comment_summary` (dataset-wide or one post) |
 | Find/filter comments | `search_comments` (reads the full comment tables) |
 | Full reply thread of a comment | `search_comments(root_comment_id=…)` — root plus every reply, oldest first (see pitfall below) |
