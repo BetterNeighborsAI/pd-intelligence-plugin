@@ -49,7 +49,9 @@ here: publishing a document never changes tracked source data.
   send the file in one line — no bytes pass through you:
   `curl -sT deck.html --fail-with-body "UPLOAD_URL"`. Without one, send
   ~100 KB pieces with `append_document_chunk(upload_token, index, content)`,
-  `index` from 0 (at most 1 MB a piece, 64 pieces). Then
+  `index` from 0 (at most 1 MB a piece, 64 pieces). If the `curl` fails
+  (a sandboxed shell may not reach the upload host), send the pieces
+  instead with the same `upload_token`. Then
   `finish_document_upload(upload_token, title, description?)` publishes it
   with the same checks and result as `publish_document`. A missing piece is
   named in the error — send it and finish again. Finishing twice returns the
@@ -182,7 +184,9 @@ can_edit}`. A document inherits its readers from its folder and every folder
 above it, so `move_to_folder(folder_id, document_ids)` is itself a share:
 whoever can read the destination reads the document. `create_folder(name,
 parent_folder_id?)` makes one where `can_edit` is true. `move_to_folder`
-moves each item on its own and reports `failures` per item; check them.
+also takes `folder_ids` to move whole folders, and `folder_id: null` moves
+items back to your top level, out of the folder's audience. It moves each item
+on its own and reports `failures` per item; check them.
 Because a move shares, name the destination folder's audience (its people,
 datasets and organizations) and get the user's go-ahead before moving.
 
@@ -206,7 +210,9 @@ datasets and organizations) and get the user's go-ahead before moving.
   `download_url` — with a shell, `curl -sf -o doc.html "DOWNLOAD_URL"` saves
   the whole body to a file without reading it into the conversation. It
   works for anyone holding it until it expires: it is for you, never for
-  sharing. `null` means the server cannot sign one; use `read_document`.
+  sharing. `null` means the server cannot sign one, and a failed `curl`
+  means your shell cannot reach the storage host; either way use
+  `read_document`.
 - The `id` comes back as a **string**, and timestamps use `Z` wire format.
 - A draft, a document you cannot reach, and an id that never existed all fail
   **identically** — so a not-found tells you nothing about whether the document
