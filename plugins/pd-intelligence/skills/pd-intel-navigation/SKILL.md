@@ -92,8 +92,8 @@ and the queries that verify coverage in the actual dataset.
 
 Almost everything here is read-only. The write surface is small and worth
 recognizing before you call it: the tag tools, the creator tools, the account
-and post tools, batch uploads and backfills, the document tools, and the email
-and broadcast tools. Writes touch shared org data — confirm
+and post tools, batch uploads and backfills, the document tools, the email
+and broadcast tools, and the AI media tools. Writes touch shared org data — confirm
 with the user before a bulk apply or any delete, and never write to explore
 what a tool does.
 
@@ -118,11 +118,19 @@ before each of these calls**, naming the account or post and the consequence:
   for. `delete_email` and `remove_email_subscriber` are deletes.
   `send_email_test` emails you and any `also_send_to` addresses, and
   `discard_email_edition` throws away a waiting edition for good.
+- `make_image`, `make_video`, `make_music`, `narrate` and
+  `split_image_into_layers` spend AI credits. Price it first with the matching
+  `estimate_image` (`task="layers"` for a split), `estimate_video`,
+  `estimate_music` or `estimate_narration` (free), show the user the cost, and
+  call only after their yes. Pass an `idempotency_key` and reuse it on a retry,
+  so a retry never pays twice.
 - The `admin_*` tools change who can see and do what (users, organizations,
   dataset access, capabilities, entitlements, seat and email limits). The ones
   that take access away preview first: call without `expected_people`, show the
   user `people_affected`, and call again with that count only after their yes.
   `admin_add_user` and `admin_add_org_members` send invite emails.
+  `set_org_member_permission` (org admins) grants or removes a member's
+  `manage_emails`, `create_datasets` or `manage_ai`.
 
 The account and post tools are covered in the `pd-intel-creators` skill.
 
@@ -195,6 +203,7 @@ Distribute puts it in PD Docs. Curation (`pd-intel-tagging`), bulk extraction
 | Broadcasts to PD users (no `list_email_places` step) | `create_broadcast_draft` (edit with `update_broadcast_draft`; images via `upload_broadcast_image`), open `preview_url`, `send_broadcast_test`, then `send_broadcast` with `expected_recipients` = the draft's `reach` from `list_broadcasts`, only after an explicit yes; `list_broadcast_recipients` before `retry_broadcast` |
 | News coverage, media framing, headline trends | `get_news_briefing`, `list_news_dates`, `get_news_outlet`, `get_news_roundup`, `get_news_trend`, `get_news_word_cloud` — **no `dataset_id`**; global, need the `news` entitlement, may be absent from your tools entirely; see the `pd-intel-news` skill |
 | Who has access, users, organizations, capabilities | `admin_get_user_access`, `admin_get_dataset_access`, `admin_get_organization`, `admin_list_users`, `admin_list_organizations`, `admin_permission_catalog` read; the other `admin_*` tools are **writes** (preview with no `expected_people` first, then a yes) and appear only for admins |
+| AI images, video, music, narration | `get_ai_credits` (credits left), `list_image_models` / `list_video_models` / `list_music_models` / `list_voices`, then `estimate_*` and the user's yes before `make_image`, `make_video`, `make_music`, `narrate`, `split_image_into_layers` (**spend credits**); poll `get_image` / `get_video` / `get_music_track` / `get_narration` with `wait=20` until done. Not dataset-scoped; `organization_id` picks who pays |
 | Podcast people, episodes, transcripts | `podiverse_search_people`, `podiverse_get_person_activity`, `podiverse_get_podcast_episodes`, `podiverse_get_episode_transcript` — **no `dataset_id`**; global, need the `Podiverse-MCP` entitlement, and are absent from your tool list entirely without it |
 
 ## Pitfalls (verified against live data)
