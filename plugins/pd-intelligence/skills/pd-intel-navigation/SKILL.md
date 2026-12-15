@@ -230,6 +230,12 @@ Distribute puts it in PD Docs. Curation (`pd-intel-tagging`), bulk extraction
   and ask for a bigger `limit` (max 50). Account and creator rows sum those
   `-1`s, so a negative `total_likes` means hidden likes dragged the rate down:
   treat that row as unknown, not weak.
+- **X retweets are stored as posts.** A row whose `post_text` starts with
+  `RT @` is a retweet: `is_reply` is false, and it can carry the original
+  post's views and engagement (the same viral video can top `get_leaderboard`
+  several times, once per account that retweeted it). Skip those rows in a
+  leaderboard and say so; in `run_analytics_sql` rankings and sums of a
+  dataset's own content, add `coalesce(p.post_text, '') NOT LIKE 'RT @%'`.
 - **Report totals, not page counts.** Search tools paginate (default 25,
   max 100 per page) and return `total` — cite the total, and page through
   only when you actually need more items. In SQL, count with `count(*)` rather

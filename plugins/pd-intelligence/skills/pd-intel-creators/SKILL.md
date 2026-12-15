@@ -256,7 +256,8 @@ each such call**, naming the account and the consequence.
   you used. Check `reply_count` first: replies (X,
   Threads) count in `total_posts`, so the per-post averages divide by them
   too, and a creator who replies a lot reads low. When it is large, compare on
-  original posts with `run_analytics_sql` (`WHERE NOT is_reply`).
+  original posts with `run_analytics_sql` (`WHERE NOT is_reply AND
+  coalesce(post_text, '') NOT LIKE 'RT @%'`: X retweets are not replies).
 - **Handle `engagement_rate` carefully — it is the main way creator rankings
   go wrong.** It is `(likes + comments + shares) * 100 / views`, forced to
   `0.0` whenever views are `0`. Bluesky never publishes views (Threads only from September 2026),
