@@ -40,7 +40,9 @@ mandatory template — but never pad with unverified claims.
    `platforms`) `value` is the all-time total and `delta` is how much it grew
    in those N days, not a change against the N days before: `total_posts`
    delta is the posts published in the period, and `total_views` delta is
-   views gained by every post, old ones included. `active_accounts` is the
+   views gained by every post, old ones included. For the creator headcount
+   quote `dataset.total_creators`; `deltas.total_creators.value` can be lower.
+   `active_accounts` is the
    exception: `value` is the accounts that posted in the last N days and
    `delta` is the change from the N days before. For a period that ended before today, compare two windowed
    `get_totals` calls (the period and the one before it) instead, made one

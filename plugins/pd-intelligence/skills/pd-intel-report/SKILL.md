@@ -81,7 +81,9 @@ it into the spine, whatever format you are about to render.
   the last `comparison_days` ending today, whatever `date_from`/`date_to` say,
   each `value` is the dataset's all-time total and each `delta` is how much it
   grew in those days (`active_accounts` alone is the period's count with a
-  change against the days before), so neither is the period's KPI. For
+  change against the days before), so neither is the period's KPI. For the
+  creator headcount quote `dataset.total_creators`; `deltas.total_creators.value`
+  can be lower. For
   a past period (last week, last month), take the KPI from the windowed
   top-level fields and get the comparison from a second `get_totals` call on
   the prior window of the same length. Make the two calls one after the
@@ -149,8 +151,9 @@ Offer it every time — an artifact sitting in a local file is not delivered.
    `description` naming the period and audience. Mind the 5 MB body cap. Every byte of `content` is a
    token you write out, so for a rendered deck over ~100 KB or one already in a
    file, use the upload in `pd-intel-documents` (`begin_document_upload` →
-   `curl -T` → `finish_document_upload`) instead; keep embedded assets small
-   either way.
+   `curl -T`, or `append_document_chunk` pieces when there is no shell or the
+   `curl` cannot reach the upload host → `finish_document_upload`) instead;
+   keep embedded assets small either way.
 2. **Keep the returned `id` and `version`.** Re-rendering later updates the same
    document via `document_id`, with `expected_version` (required) set to the
    `version` you last saw so a teammate's newer save is refused rather than
