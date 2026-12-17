@@ -89,7 +89,8 @@ items already carrying one of those tags ("search within"), and
 - `get_smart_tag_status(dataset_id, tag_id?)` — one word per tag: `building`,
   `tagging`, `watching` (nothing matched yet), `too_broad` (suggest splitting),
   `waiting` or `failed`, plus `tagged` counts and `bar` (the threshold).
-  `tagged` counts direct assignments only, not what inherits from them; for
+  `tagged` counts direct post, comment and account assignments only, hand-made
+  ones included; it never counts a tagged creator or what inherits from it. For
   reach, count `entity_tags` rows as in the bulk workflow below.
   `history_fill` says whether tagging of older history was started from the
   tag's page and how far back it has got; when it was never started, an old
@@ -104,7 +105,9 @@ items already carrying one of those tags ("search within"), and
   score `not_tagged` and still match the tag in every tag-filtered read
   because its account or creator carries the tag (`entity_tags` row with
   `is_direct = false`). Check `entity_tags` before telling the user an item
-  is not in the tag. Use it to help the
+  is not in the tag. If it answers that a comment isn't in this dataset while
+  the SQL `comments` table has it, explain its post (`post_id`) instead: a
+  comment counts under the tag when its post does. Use it to help the
   user reword the description, then `update_smart_tag` (same
   `confirm=false` review, then `confirm=true`; `paused`, `self_improving` and
   `reset_votes` live there too, and `level` switches what it tags but only
