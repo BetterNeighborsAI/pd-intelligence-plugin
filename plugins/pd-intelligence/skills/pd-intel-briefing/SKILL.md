@@ -93,7 +93,12 @@ mandatory template — but never pad with unverified claims.
    the `date_from`/`date_to` window). Its last ~3 days are still filling in
    (comments arrive about three days after they are written), so a drop there
    is collection lag, not a quiet audience. `top_posts` carries `post_id`, not
-   `post_url`: look the URL up in `posts` by `id` before citing it. Remember
+   `post_url`: look the URL up in `posts` by `id` before citing it. It ranks
+   posts by the comments PD holds, which on Instagram can be a small share of
+   the platform's own count, so a post with thousands of comments can rank
+   low. To name the most-discussed posts, rank step 4's SQL by
+   `post_metrics_latest.comments` (the platform's count); use `top_posts` for
+   what the held comments say. Remember
    its `platform_stats` shows which platforms have collected comment text —
    comment text is not collected for X/Twitter, so silence there means "not
    collected", not "no discussion". Its `capture` block says, per platform,
