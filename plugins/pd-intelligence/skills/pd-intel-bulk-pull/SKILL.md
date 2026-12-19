@@ -100,22 +100,19 @@ of the page query: the date window does not narrow it, so every page would
 load the whole commenter table. Cache `commenter_id` and resolve names once
 at the end.
 
-`search_comments` orders deterministically: it applies an `id` tie-break, so
-rows that tie on the sort column (thousands of comments at `likes = 0`) come
-back in a stable order. **Sort by whatever you need** — `comment_timestamp`,
-`likes`, `replies_count` — pages will not reshuffle between calls.
+`search_comments` and `list_commenters` both order deterministically: each
+applies an `id` tie-break, so rows that tie on the sort column (thousands of
+comments at `likes = 0`, tens of thousands of commenters at one comment, every
+Facebook commenter sorted by `username`, which Facebook leaves null) come back
+in a stable order. **Sort by whatever you need** — `comment_timestamp`,
+`likes`, `replies_count`, `total_comments` — pages will not reshuffle between
+calls.
 
-**`list_commenters` is the exception: it has no tie-break.** Sorting it by
-`total_comments`, where huge numbers of commenters tie at one comment each,
-gives an arbitrary order within each tie, so paging deep can skip and repeat
-rows. Sorting by `username` does not fix it everywhere: Facebook commenters
-have no `username` (only `display_name`), so on Facebook every row ties. For a
-complete commenter pass, keyset-page the SQL `commenters` table instead
-(`WHERE u.id > LAST_ID ORDER BY u.id LIMIT 500`, `platform` as an argument),
-and use `list_commenters` only when you need `total_comments` or
-`platforms_active`. If you do page `list_commenters`, sort by `username` only
-off Facebook, dedupe by `id` regardless, and treat any shortfall against
-`total` as real rather than assuming the pages lined up.
+For a complete commenter pass, still prefer keyset-paging the SQL `commenters`
+table (`WHERE u.id > LAST_ID ORDER BY u.id LIMIT 500`, `platform` as an
+argument): a busy platform holds tens of thousands of commenters, and offset
+pages that deep are slow. Use `list_commenters` when you need `total_comments`
+or `platforms_active`, and dedupe by `id` either way.
 
 What ordering can't fix is that offsets are computed against a **live** table.
 If rows are ingested mid-pull, a `page`-based scan can still skip or repeat
