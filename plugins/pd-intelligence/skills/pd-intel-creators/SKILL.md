@@ -60,8 +60,11 @@ breakdowns, and time-windowed metrics.
    types — a 50-view floor, engagement ascending, capped to `limit` — so read
    it top-down. It covers all time, so dormant creators with one old post can
    top it: check each row's `last_post` and `total_posts` and set aside the
-   dormant ones before calling anyone weak. It only ranks entities that
-   reported views, so call it a shortlist, not a census.
+   dormant ones before calling anyone weak. Instagram stores hidden likes as
+   `-1` per post, and creator and account rows sum them: a negative
+   `total_likes` (or an `engagement_rate` at or below 0 on a row with views)
+   means hidden likes, not a weak creator, so drop that row. It only ranks
+   entities that reported views, so call it a shortlist, not a census.
 2. **Find specific people**: `search_creators` — its keyword matches creator
    name, email, AND any linked account's username/display name, so searching
    a handle finds its owner. Filters include `tag_names`, plus
@@ -106,7 +109,8 @@ breakdowns, and time-windowed metrics.
    `account_ids` argument (not a `WHERE account_id` clause: the argument
    narrows the load before the row cap, a WHERE only filters what survived
    it), ordered by views — or by engagement rate computed over posts with
-   views — shows what's working for them. Pass any window as the
+   views, with `greatest(likes, 0)` so hidden Instagram likes (`-1`) do not
+   subtract — shows what's working for them. Pass any window as the
    `date_from`/`date_to` arguments.
 8. **Their audience**: `get_audience` (`creator_id` or `account_id`) gives
    the superfans (people who commented on `min_posts` or more of their posts),
@@ -267,7 +271,8 @@ each such call**, naming the account and the consequence.
   ascending to find underperformers (use `get_leaderboard` with
   `mode: "needs_attention"`, which applies the floor for you). Where you need
   a rate over a set of posts,
-  aggregate `sum(engagements) / sum(views)` over posts that reported views.
+  aggregate `sum(engagements) / sum(views)` over posts that reported views,
+  counting likes as `greatest(likes, 0)` (hidden Instagram likes are `-1`).
 - **Account and creator rates are both views-matched**, so they are
   comparable: each drops engagements from no-view posts out of its numerator
   while leaving `total_views` alone. A creator's rate is the views-weighted
