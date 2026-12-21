@@ -39,7 +39,10 @@ quotes, counts, and ids — not vibes.
 2. **Post facts**: the same join with `WHERE p.id = …` for the focal
    post(s) — metrics, `post_url`, `content_type` — plus their tags from
    `entity_tags` (`entity_type = 'post'`; `is_direct` separates direct tags
-   from ones inherited from the account or creator). For a video, read
+   from ones inherited from the account or creator). `entity_tags` loads
+   whole for the dataset (the date and `account_ids` arguments do not narrow
+   it), so on a big dataset it can take a couple of minutes: query it only
+   when tags bear on the question, in its own query. For a video, read
    what it says before judging the reaction: `run_analytics_sql` with
    `post_ids` and SQL over `transcript_segments` (`seq`, `start_s`,
    `end_s`, `text`). To find which videos say a phrase, pass
@@ -74,7 +77,11 @@ quotes, counts, and ids — not vibes.
    the root plus every reply, oldest first — but a popular comment can have
    hundreds of replies. Check `replies_count` first (`sort_by:
    "replies_count"` lists the biggest threads); only page through
-   threads that are small or genuinely pivotal. A thread's `total` counts
+   threads that are small or genuinely pivotal. If every comment on the
+   post shows `replies_count` 0 and a null `parent_comment_id`, replies
+   were not collected for it: say so, not "no back-and-forth" (a SQL
+   `count(*) FILTER (WHERE parent_comment_id IS NOT NULL)` on `comments`
+   per `platform` checks a whole platform). A thread's `total` counts
    the root too. Every reply row carries `parent_comment_text`, so a reply
    found by a likes or keyword pass shows what it answers without paging
    its thread. `is_author_reply: true` in `search_comments` finds
@@ -88,8 +95,9 @@ quotes, counts, and ids — not vibes.
    repeat commenters, `get_audience` (`creator_id` or `account_id`, dates)
    returns the superfans, a bot-like share and a `core_verdict`
    (`organic` / `orchestrated` / `too_few`) in one call — use it before
-   calling a reaction coordinated. Its result is large (tens of thousands
-   of characters, mostly `words`): one call per subject, never a loop. For voices that span several of the
+   calling a reaction coordinated. Its result can be large (up to tens of
+   thousands of characters, mostly `words`): one call per subject, never a
+   loop, with `_save_result_to_file: true` when you will process it with jq. For voices that span several of the
    dataset's accounts, `get_cross_account_commenters` (tag-scoped,
    `min_accounts`, dates) finds them in one call instead of many
    `search_comments` passes.
