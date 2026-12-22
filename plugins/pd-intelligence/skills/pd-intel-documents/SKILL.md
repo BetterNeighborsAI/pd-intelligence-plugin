@@ -39,7 +39,7 @@ here: publishing a document never changes tracked source data.
   set it explicitly for markdown or the dashboard will render it wrong.
 - **Save the returned `id`.** Updates and sharing both need it. Publishing the
   same title again *without* `document_id` creates a duplicate, not a new
-  version — to revise, pass `document_id` (you must own it) and omit
+  version — to revise, pass `document_id` (you must own it or hold the Editor role) and omit
   `mime_type` to keep the current type (passing one converts the document).
 - Body limit is 5 MB of UTF-8 text. Large self-contained HTML decks can
   exceed this — check the size first and trim embedded assets if needed.
