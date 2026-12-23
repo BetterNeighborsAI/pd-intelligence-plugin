@@ -167,7 +167,7 @@ Distribute puts it in PD Docs. Curation (`pd-intel-tagging`), bulk extraction
 | Goal | Tool |
 |------|------|
 | See available datasets | `list_datasets` (always first) |
-| Headline counts (all time or a window) | `get_totals` (`date_from`/`date_to`) |
+| Headline counts (all time or a window) | `get_totals` (`date_from`/`date_to`). For a reach question also give `estimated_views` (the dashboard's Estimated views: measured views plus an estimate for posts that report none, such as Instagram photos and carousels), labelled as an estimate next to measured `total_views`; `get_creator_overview` returns the same field for one creator or account |
 | KPIs with period-over-period deltas | `get_totals` with `comparison_days` → `deltas` (`{value, delta, delta_label}` per metric, plus per platform). For the creator headcount quote `dataset.total_creators`; `deltas.total_creators.value` can be lower |
 | The stored daily brief (AI narrative), today's or any past day's | `run_analytics_sql` on `daily_summaries` |
 | Find/filter posts, one post by `id`, a day's top posts | `run_analytics_sql` — `posts` JOIN `post_metrics_latest`; keyword = `ILIKE` on `post_text`/`title` |

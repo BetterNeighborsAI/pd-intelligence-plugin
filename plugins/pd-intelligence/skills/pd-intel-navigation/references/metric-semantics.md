@@ -142,7 +142,10 @@ Two consequences worth stating in a report:
 2. **Pick a metric every compared platform actually publishes.** With Instagram
    or Bluesky in scope, likes per post is usually the only honest common
    denominator; views comparisons should be labeled as reach on the
-   view-reporting subset.
+   view-reporting subset. For one reach figure across every post, quote
+   `estimated_views` from `get_totals` or `get_creator_overview` (measured
+   views plus an estimate for no-view posts), labelled as an estimate, beside
+   the measured `total_views`. Never fill the gap with your own estimate.
 3. **State the denominator.** Before calling anything typical or broad, say how
    many items were examined and how many showed the pattern.
 4. **Separate typical from outlier.** Report the median alongside the mean when
