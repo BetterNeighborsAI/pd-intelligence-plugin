@@ -108,6 +108,14 @@ The headlines are observations. **Everything after them is a model-generated
 reading of the page** — attribute it ("the outlet analysis characterizes the
 page as alarming") rather than stating it as fact.
 
+**Check the capture before reading the analysis.** `has_analysis: true` does
+not mean the front page was read. A capture can be a bot-block or paywall
+page: one or two headlines such as "You have been blocked…", a low
+`total_headline_count`, and an analysis that describes the block page (its
+`marginalized_or_absent_topics` then says all news is absent). Treat that
+outlet as not captured that day: leave it out of gap findings, and say which
+outlet was missing.
+
 `has_screenshot` means the product holds a screenshot; no MCP tool returns
 it. Point the user to the News page in the app.
 
@@ -201,7 +209,11 @@ words: [{text, weight}]}`.
    a briefing, an ecosystem absent from a roundup's `ecosystem_breakdown`, and
    an outlet's `marginalized_or_absent_topics` are all data. Say explicitly
    which side left it out. `gaps_and_overlaps` is the pipeline's own analysis —
-   use it, attributed as the briefing's observation.
+   use it, attributed as the briefing's observation. Before calling an
+   ecosystem's silence a blindspot, check its outlets were captured that day
+   (`get_news_outlet` per outlet; see the capture check above): a blocked
+   outlet also thins that ecosystem in `get_news_trend` `by_ecosystem` and the
+   roundup's `ecosystem_breakdown`.
 4. **The week in review** — `get_news_roundup` for the latest week, and state
    its `period_start`–`period_end`: the latest roundup can end days before the
    newest briefing. If the user means the last seven days and `period_end` is
