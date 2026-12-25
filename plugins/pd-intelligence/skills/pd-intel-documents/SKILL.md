@@ -42,7 +42,10 @@ here: publishing a document never changes tracked source data.
   version — to revise, pass `document_id` (you must own it or hold the Editor role) and omit
   `mime_type` to keep the current type (passing one converts the document).
 - Body limit is 5 MB of UTF-8 text. Large self-contained HTML decks can
-  exceed this — check the size first and trim embedded assets if needed.
+  exceed this — check the size first. Images go through
+  `upload_document_asset(document_id, filename, content_base64)` (PNG, JPEG,
+  GIF, WebP, SVG; 5 MB each) on a document you own, referenced by the
+  returned `url`; never inline them as `data:` URIs.
 - **Over ~100 KB, or already in a file: upload instead of `publish_document`.**
   `begin_document_upload(mime_type?, dataset_id?, document_id?, expected_version?)`
   returns `upload_token` and `upload_url` (both last one hour). With a shell,

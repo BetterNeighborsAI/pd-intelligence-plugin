@@ -98,8 +98,9 @@ decks reach for exactly the APIs the sandbox denies. Check all four:
    wrap every access in `try/catch`.
 2. **`requestFullscreen`** — a presenter affordance that silently fails.
 3. **`target="_blank"`** on any cited link — blocked; the link does nothing.
-4. **File size** — asset-heavy decks can pass 5 MB. Check before publishing and
-   trim embedded images.
+4. **File size** — asset-heavy decks can pass 5 MB. Check before publishing.
+   Do not inline images as `data:` URIs: upload each with
+   `upload_document_asset` after the first publish and reference its `url`.
 
 Then render it in a matching frame and click through every slide:
 

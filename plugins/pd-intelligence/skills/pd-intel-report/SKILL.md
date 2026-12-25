@@ -152,8 +152,11 @@ Offer it every time — an artifact sitting in a local file is not delivered.
    token you write out, so for a rendered deck over ~100 KB or one already in a
    file, use the upload in `pd-intel-documents` (`begin_document_upload` →
    `curl -T`, or `append_document_chunk` pieces when there is no shell or the
-   `curl` cannot reach the upload host → `finish_document_upload`) instead;
-   keep embedded assets small either way.
+   `curl` cannot reach the upload host → `finish_document_upload`) instead.
+   Images (a chart PNG, a logo) never go in as `data:` URIs: publish first,
+   then `upload_document_asset(document_id, filename, content_base64)` for
+   each image, and point `<img src>` at the returned `url` with
+   `edit_document`. Inlined images eat the 5 MB body cap.
 2. **Keep the returned `id` and `version`.** Re-rendering later updates the same
    document via `document_id`, with `expected_version` (required) set to the
    `version` you last saw so a teammate's newer save is refused rather than
