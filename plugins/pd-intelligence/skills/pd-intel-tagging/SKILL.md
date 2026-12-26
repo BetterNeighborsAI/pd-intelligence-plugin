@@ -91,7 +91,7 @@ items already carrying one of those tags ("search within"), and
   `waiting` or `failed`, plus `tagged` counts and `bar` (the threshold).
   `tagged` counts direct post, comment and account assignments only, hand-made
   ones included; it never counts a tagged creator or what inherits from it. For
-  reach, count `entity_tags` rows as in the bulk workflow below.
+  reach, see the bulk workflow below.
   `history_fill` says whether tagging of older history was started from the
   tag's page and how far back it has got; when it was never started, an old
   item is untagged because PD never read it, not because it failed the bar.
@@ -181,8 +181,12 @@ rather than reporting a bigger change than happened.
    or a filtered search on the new tag. `usage_count` counts direct
    assignments only: tagging 3 creators adds 3, not their accounts and posts.
    For inherited reach, count `entity_tags` rows in `run_analytics_sql`
-   grouped by `entity_type` (`is_direct` splits the two; inherited comment
-   rows are included).
+   grouped by `entity_type` (`is_direct` splits the two), passing the tag in
+   `tag_ids`. That table loads creator, account, post, commenter, then comment
+   rows and stops at 500,000; `date_from`/`date_to` do not narrow it. On a
+   wide tag the comment rows are cut short and `notes` says so: take the
+   comment reach from `search_comments(tag_ids=..., page_size=1)` `total`
+   instead, which reads the full comment table.
 
 ## Editing and removing
 
@@ -192,7 +196,7 @@ rather than reporting a bigger change than happened.
   sub-tags move with it; a sub-tag cannot change scope on its own.
 - **`delete_tag` destroys the tag and every assignment of it, permanently.**
   Confirm explicitly, and quote `usage_count` from `list_tags` (direct
-  assignments) plus the inherited reach from `entity_tags`, so the user knows
+  assignments) plus the inherited reach (bulk workflow step 3), so the user knows
   how much filtering disappears with it.
 - To take a tag off some entities and keep the tag, use
   `tag_entities(mode="remove")`. Reach for this first — it is the reversible
