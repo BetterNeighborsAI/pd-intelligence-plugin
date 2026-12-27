@@ -1,6 +1,6 @@
 ---
 name: pd-intel-tagging
-description: Use when labelling, organizing, or curating PD Intelligence data — creating a tag, renaming or recoloring one, tagging or untagging posts, accounts, creators, comments or commenters in bulk, building a cohort or campaign label, cleaning up a dataset's tags, or asking "how do I tag these" and "what tags do we have". Also use for smart tags: "make a tag that finds posts about X", "keep tagging posts about X", "why is this post tagged", "why wasn't this tagged", "is my smart tag working", "split this tag into sub-tags". Covers create_tag, update_tag, delete_tag, tag_entities, create_smart_tag, update_smart_tag, create_smart_subtags, get_smart_tag_status and explain_smart_tag_item, their permission gates and confirm steps, and the inheritance rule that makes bulk tagging cheap.
+description: Use when labelling, organizing, or curating PD Intelligence data — creating a tag, renaming or recoloring one, tagging or untagging posts, accounts, creators, comments or commenters in bulk, building a cohort or campaign label, cleaning up a dataset's tags, or asking "how do I tag these" and "what tags do we have". Also use for smart tags: "make a tag that finds posts about X", "keep tagging posts about X", "why is this post tagged", "why wasn't this tagged", "is my smart tag working", "split this tag into sub-tags". Covers save_tag, delete_tag, tag_entities, manage_smart_tag (create, update and subtags actions) and inspect_smart_tag, their permission gates and confirm steps, and the inheritance rule that makes bulk tagging cheap.
 ---
 
 # PD Intelligence — Tagging & Curation
@@ -29,7 +29,7 @@ namespaces**, so a CLAI tag's `id` may collide with an unrelated permanent
 tag's id.
 
 **Filter to `tag_type == "permanent"` before passing any id to `tag_entities`,
-`update_tag`, or `delete_tag`.** A CLAI id is either rejected as unknown or, on
+`save_tag`, or `delete_tag`.** A CLAI id is either rejected as unknown or, on
 a collision, silently applies the wrong tag.
 
 ## Permissions — check before promising
@@ -48,8 +48,10 @@ asked for a shared one.
 
 ## Creating a tag
 
+`save_tag` with no `tag_id` creates a tag; with a `tag_id` it updates one.
+
 ```
-create_tag(dataset_id, name, scope_type="user", color=None, description=None, parent_tag_id=None)
+save_tag(dataset_id, name, scope_type="user", color=None, description=None, parent_tag_id=None)
 ```
 
 **`scope_type` defaults to `"user"`, which is private to the caller.** This is
@@ -68,8 +70,9 @@ must match.
 ## Smart tags — a description PD keeps applying
 
 When the user wants a label by *meaning* ("posts criticizing the Fed") rather
-than a list of ids, do not tag by hand. `create_smart_tag(dataset_id,
-description, level="post"|"comment"|"account", scope_type="user"|"dataset")`
+than a list of ids, do not tag by hand. `manage_smart_tag(dataset_id,
+action="create", description, level="post"|"comment"|"account",
+scope_type="user"|"dataset")`
 makes a tag that scores every item against the description and keeps tagging
 new ones. Two steps, every time: `confirm=false` (the default) returns a
 `review` of what would be created and writes nothing — show it to the user;
@@ -83,19 +86,20 @@ names it from the description otherwise), `include_tag_ids` to score only
 items already carrying one of those tags ("search within"), and
 `exclude_tag_ids` to skip items carrying any of them.
 
-`list_tags` does not say which tags are smart. `get_smart_tag_status` with no
+`list_tags` does not say which tags are smart. `inspect_smart_tag` with no
 `tag_id` lists every smart tag in the dataset; anything else is hand-made.
 
-- `get_smart_tag_status(dataset_id, tag_id?)` — one word per tag: `building`,
-  `tagging`, `watching` (nothing matched yet), `too_broad` (suggest splitting),
-  `waiting` or `failed`, plus `tagged` counts and `bar` (the threshold).
+- `inspect_smart_tag(dataset_id, tag_id?)` — one word per tag: `building`,
+  `tagging`, `paused`, `watching` (nothing matched yet), `too_broad` (suggest
+  splitting), `waiting` (its parent isn't tagging yet) or `failed`, plus `tagged` counts and `bar` (the threshold).
   `tagged` counts direct post, comment and account assignments only, hand-made
   ones included; it never counts a tagged creator or what inherits from it. For
   reach, see the bulk workflow below.
   `history_fill` says whether tagging of older history was started from the
   tag's page and how far back it has got; when it was never started, an old
   item is untagged because PD never read it, not because it failed the bar.
-- `explain_smart_tag_item(dataset_id, tag_id, entity_type, entity_id)` — the
+- `inspect_smart_tag(dataset_id, tag_id, entity_type, entity_id)` (all three
+  together) explains one item — the
   item's `score` against `bar`, the `result` (`tagged`, `close_call`,
   `not_tagged`, `removed`, or `inherited` for a comment counted through its
   tagged post) and `why`. `score` is null when
@@ -108,10 +112,10 @@ items already carrying one of those tags ("search within"), and
   is not in the tag. If it answers that a comment isn't in this dataset while
   the SQL `comments` table has it, explain its post (`post_id`) instead: a
   comment counts under the tag when its post does. Use it to help the
-  user reword the description, then `update_smart_tag` (same
+  user reword the description, then `manage_smart_tag(action="update", tag_id)` (same
   `confirm=false` review, then `confirm=true`; `paused`, `self_improving` and
   `reset_votes` live there too, and `level` switches what it tags but only
-  together with a new `description`; rename with `update_tag`). When the review
+  together with a new `description`; rename with `save_tag`). When the review
   shows earlier 👍/👎 votes, ask the user before passing `reset_votes=true`,
   which clears them. When resuming (`paused=false`), `catch_up=true` (the
   default) reads what arrived while paused; `false` starts from now.
@@ -119,7 +123,7 @@ items already carrying one of those tags ("search within"), and
   (`tag_entities`) unless the user means "every post from them belongs".
   Inheritance pulls all their posts into the tag whatever PD scored them, and
   those posts quickly outnumber the ones PD matched.
-- `create_smart_subtags(dataset_id, tag_id)` — splits a tag into smart
+- `manage_smart_tag(dataset_id, action="subtags", tag_id)` — splits a tag into smart
   sub-tags; with no `options`, the review call proposes a split. Pass
   `pick_one=true` when the options are alternatives (supports / opposes) so
   each item gets at most one; with `pick_one=true`, `level` names the one level
@@ -190,7 +194,7 @@ rather than reporting a bigger change than happened.
 
 ## Editing and removing
 
-- `update_tag` changes only the fields you pass; assignments survive untouched.
+- `save_tag` with a `tag_id` changes only the fields you pass; assignments survive untouched.
   Moving a tag between scopes needs permission in the **target** scope, so
   promoting a personal tag to a dataset tag needs `tags_manage`. A tag's
   sub-tags move with it; a sub-tag cannot change scope on its own.

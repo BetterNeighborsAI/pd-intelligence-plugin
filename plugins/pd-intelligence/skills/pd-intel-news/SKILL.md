@@ -1,6 +1,6 @@
 ---
 name: pd-intel-news
-description: Use for questions about news coverage and media framing in PD Intelligence — "what's the news today", the daily news briefing, "how did outlets cover X", "what did the left/right miss", media ecosystem comparison, coverage gaps, blindspots, spin, one outlet's front page, "what's trending in the news", how often a term shows up in headlines over time, the weekly news roundup, headline word clouds, which dates have a briefing, or comparing the news cycle with social media activity. Covers get_news_briefing, list_news_dates, get_news_outlet, get_news_roundup, get_news_trend and get_news_word_cloud. News is global, not dataset-scoped, and needs the `news` entitlement.
+description: Use for questions about news coverage and media framing in PD Intelligence — "what's the news today", the daily news briefing, "how did outlets cover X", "what did the left/right miss", media ecosystem comparison, coverage gaps, blindspots, spin, one outlet's front page, "what's trending in the news", how often a term shows up in headlines over time, the weekly news roundup, headline word clouds, which dates have a briefing, or comparing the news cycle with social media activity. Covers get_news (briefing, roundup, outlet and dates views) and get_news_trends (trend and word_cloud modes). News is global, not dataset-scoped, and needs the `news` entitlement.
 ---
 
 # PD Intelligence — News Coverage
@@ -27,7 +27,7 @@ Two habits from the rest of PD Intelligence are **wrong here**:
 
 ## Access
 
-All six tools need the user-global `news` entitlement, separate from MCP access
+Both tools need the user-global `news` entitlement, separate from MCP access
 to any dataset. Being an admin does not grant it.
 
 Two ways this shows up, and both mean the same thing:
@@ -45,33 +45,33 @@ implying the result came from PD.
 
 | Question | Tool |
 |---|---|
-| What's the news / how was an event covered on one day | `get_news_briefing(briefing_date?)` |
-| Which days have a briefing | `list_news_dates(limit=30)` — newest first, `limit` 1–90 |
-| Which outlets and ecosystems are monitored | `get_news_outlet()` with no `slug` |
-| What one outlet put on its front page, and how | `get_news_outlet(slug, briefing_date?)` |
-| The week in review | `get_news_roundup()` — no arguments, latest week only |
-| What's rising in headlines, or how often a term appears day by day | `get_news_trend(terms?, days=14 (1–30), briefing_date?, headlines="all")` |
-| Which words a scope uses, or uses more than everyone else | `get_news_word_cloud(scope="all", method="frequency", days=1, briefing_date?, headlines="all")` |
+| What's the news / how was an event covered on one day | `get_news(view="briefing", briefing_date?)` |
+| Which days have a briefing | `get_news(view="dates", limit=30)` — newest first, `limit` 1–90 |
+| Which outlets and ecosystems are monitored | `get_news(view="outlet")` with no `slug` |
+| What one outlet put on its front page, and how | `get_news(view="outlet", slug, briefing_date?)` |
+| The week in review | `get_news(view="roundup")` — no other arguments, latest week only |
+| What's rising in headlines, or how often a term appears day by day | `get_news_trends(mode="trend", terms?, days=14 (1–30), briefing_date?, headlines="all")` |
+| Which words a scope uses, or uses more than everyone else | `get_news_trends(mode="word_cloud", scope="all", method="frequency", days=1, briefing_date?, headlines="all")` |
 
 Every date argument is `YYYY-MM-DD` and optional — omit it for the latest
 briefing, which is almost always what you want.
 
 ## Shared vocabulary
 
-- **Ecosystems.** `get_news_briefing`, `get_news_roundup`, `get_news_trend`
-  and `get_news_outlet` with no `slug` return an `ecosystems` registry:
-  `[{id, label, short_label, color, emoji}]` (`list_news_dates`,
-  `get_news_word_cloud` and `get_news_outlet` with a `slug` do not). Read
+- **Ecosystems.** `get_news(view="briefing")`, `get_news(view="roundup")`, `get_news_trends(mode="trend")`
+  and `get_news(view="outlet")` with no `slug` return an `ecosystems` registry:
+  `[{id, label, short_label, color, emoji}]` (`get_news(view="dates")`,
+  `get_news_trends(mode="word_cloud")` and `get_news(view="outlet")` with a `slug` do not). Read
   names from it — never hardcode them — and use its `label` values in write-ups so your names match
   the product's. The `id`s are what `coverage`, `by_ecosystem` and
   `ecosystem_breakdown` are keyed on, and what `scope` accepts.
-- **Outlets.** Get slugs from `get_news_outlet` with no `slug`; it returns
+- **Outlets.** Get slugs from `get_news(view="outlet")` with no `slug`; it returns
   `{briefing_date, ecosystems, outlets: [{slug, name, ecosystem_id, url,
   has_analysis, has_screenshot}]}`. Never guess a slug — an unknown one
   returns `{available: false}`, which is indistinguishable from "no analysis
   that day".
 - **Briefing days, not calendar days.** `days` counts *briefing* days, and
-  `list_news_dates` has gaps, so a 7-day window can span more than seven
+  `get_news(view="dates")` has gaps, so a 7-day window can span more than seven
   calendar days. Read the `dates` array in the response and report the window
   it actually covers.
 - **`headlines: "primary"`** restricts to top-of-page stories; `"all"` (the
@@ -80,7 +80,7 @@ briefing, which is almost always what you want.
 
 ## The tools in detail
 
-### `get_news_briefing` — one day, event by event
+### `get_news(view="briefing")` — one day, event by event
 
 | Field | What it is |
 |---|---|
@@ -95,7 +95,7 @@ briefing, which is almost always what you want.
 Each event's `coverage` has **one entry per ecosystem**, in registry order:
 `{ecosystem_id, covered, text}`. When `covered` is false, `text` is null.
 
-### `get_news_outlet` — one front page
+### `get_news(view="outlet")` — one front page
 
 With a `slug`, returns the outlet's `headlines` (each with `text`,
 `prominence` of `primary`/`secondary`/`tertiary`, `associated_imagery` and
@@ -119,7 +119,7 @@ outlet was missing.
 `has_screenshot` means the product holds a screenshot; no MCP tool returns
 it. Point the user to the News page in the app.
 
-### `get_news_roundup` — the latest week
+### `get_news(view="roundup")` — the latest week
 
 Takes no arguments and returns **only the latest week** — there is no way to
 request an earlier one. Fields: `period_start`, `period_end`,
@@ -139,9 +139,9 @@ request an earlier one. Fields: `period_start`, `period_end`,
   attribute them to the roundup.
 
 For any week other than the latest, build it yourself from daily briefings:
-`list_news_dates` for the range, then `get_news_briefing` per day.
+`get_news(view="dates")` for the range, then `get_news(view="briefing")` per day.
 
-### `get_news_trend` — the term × day matrix
+### `get_news_trends(mode="trend")` — the term × day matrix
 
 Two modes:
 
@@ -165,13 +165,13 @@ row is `{term, trend_score, total, daily, by_ecosystem}`.
   omitted, not listed with zeros.
 - **Discovery surfaces noise too**: names from a single story, a phrase that
   appeared five times. Check `total` and read the underlying headlines
-  (`get_news_outlet`, or the day's briefing) before calling it a trend.
+  (`get_news(view="outlet")`, or the day's briefing) before calling it a trend.
 - **Discovery splits one story into overlapping phrases** ("jensen huang",
   "jensen huang's", "huang's return"). Merge them into one story before
   ranking or counting trends, and don't add their totals: the same headline
   is counted under each phrase.
 
-### `get_news_word_cloud` — weighted headline words
+### `get_news_trends(mode="word_cloud")` — weighted headline words
 
 `scope` is `"all"`, an ecosystem `id`, or an outlet `slug`. `method` is
 `"frequency"` (most used) or `"distinctive"` (words this scope uses more than
@@ -196,14 +196,14 @@ words: [{text, weight}]}`.
 
 ## Workflows
 
-1. **"What's the news?"** — `get_news_briefing` with no date. Check
+1. **"What's the news?"** — `get_news(view="briefing")` with no date. Check
    `available`, lead with `overall_summary`, and name the `briefing_date`.
    When the user just wants to read it, hand them `markdown` rather than
    paraphrasing it into something worse.
 2. **"How was X covered?"** — find the matching `event_name` in the briefing's
    `events` and walk its `coverage` per ecosystem, quoting `text`. For depth,
-   `get_news_outlet` on outlets in the ecosystems that matter shows placement
-   and prominence. For how coverage moved over time, `get_news_trend` with the
+   `get_news(view="outlet")` on outlets in the ecosystems that matter shows placement
+   and prominence. For how coverage moved over time, `get_news_trends(mode="trend")` with the
    event's key terms.
 3. **Gaps and blindspots** — the asymmetry is the finding. `covered: false` in
    a briefing, an ecosystem absent from a roundup's `ecosystem_breakdown`, and
@@ -211,18 +211,18 @@ words: [{text, weight}]}`.
    which side left it out. `gaps_and_overlaps` is the pipeline's own analysis —
    use it, attributed as the briefing's observation. Before calling an
    ecosystem's silence a blindspot, check its outlets were captured that day
-   (`get_news_outlet` per outlet; see the capture check above): a blocked
-   outlet also thins that ecosystem in `get_news_trend` `by_ecosystem` and the
+   (`get_news(view="outlet")` per outlet; see the capture check above): a blocked
+   outlet also thins that ecosystem in `get_news_trends(mode="trend")` `by_ecosystem` and the
    roundup's `ecosystem_breakdown`.
-4. **The week in review** — `get_news_roundup` for the latest week, and state
+4. **The week in review** — `get_news(view="roundup")` for the latest week, and state
    its `period_start`–`period_end`: the latest roundup can end days before the
    newest briefing. If the user means the last seven days and `period_end` is
    older, or wants any other week, assemble it from daily briefings.
-5. **"What's trending?"** — `get_news_trend` in discovery mode, then confirm
+5. **"What's trending?"** — `get_news_trends(mode="trend")` in discovery mode, then confirm
    the top terms against the actual headlines before presenting them.
 6. **News vs social** — the news tools and the social data do not join, so
    line them up **by date**:
-   1. `get_news_trend` with `terms` over the window — note the `dates`.
+   1. `get_news_trends(mode="trend")` with `terms` over the window — note the `dates`.
    2. `list_datasets`, then for the same terms and dates `run_analytics_sql`
       on `posts` (`strip_accents(post_text) ILIKE '%term%'`, the term typed
       without accents: plain `ILIKE` misses "Ábrego García" when searching
@@ -241,16 +241,16 @@ words: [{text, weight}]}`.
 
 ## Dates, and `available: false`
 
-- **Find valid dates with `list_news_dates`** before asking for a specific
+- **Find valid dates with `get_news(view="dates")`** before asking for a specific
   day. Coverage has gaps, so a requested date may simply have no briefing.
-- **Date validation is inconsistent across the tools.** `get_news_briefing`
-  and `get_news_outlet` answer a malformed or missing date with a quiet
-  `available: false`. **`get_news_trend` does worse**: given a malformed
+- **Date validation is inconsistent across the tools.** `get_news(view="briefing")`
+  and `get_news(view="outlet")` answer a malformed or missing date with a quiet
+  `available: false`. **`get_news_trends(mode="trend")` does worse**: given a malformed
   `briefing_date` it returns `available: true` for the *latest* days, ignoring
   the date, and it silently caps `days` above 30 at 30 — a real answer for the
   wrong window. Always send `YYYY-MM-DD`, and check that `dates` is the window
   you asked for before quoting a trend.
-- When a date comes back unavailable, check `list_news_dates` and report the
+- When a date comes back unavailable, check `get_news(view="dates")` and report the
   nearest dates that do exist.
 
 Never say "there was no news that day". Say "no briefing was published for

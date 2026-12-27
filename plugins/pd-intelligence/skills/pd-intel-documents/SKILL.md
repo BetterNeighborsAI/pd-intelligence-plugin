@@ -1,6 +1,6 @@
 ---
 name: pd-intel-documents
-description: Use when publishing, updating, sharing, or finding documents on PD Docs, PD Intelligence's document surface — "push this report to PD Intelligence", "publish this briefing or deck", "share this document with the team", "share it to a dataset", "send it to someone outside the org", "make it public", "get a shareable link", "who can see this document", "revoke access", "update the published report", "find the document I published", "change one number in the report", "act on the comments on this document", "open the document here". Covers publish_document, edit_document, the large-document upload (begin_document_upload, append_document_chunk, finish_document_upload), share_document, get_document_sharing, list_documents, read_document and get_document_download_url, the folder tools (list_folders, create_folder, move_to_folder), the comment tools (list_document_comments, comment_on_document, resolve_document_comment), view_document, plus the HTML sandbox. To build the document itself, use pd-intel-report.
+description: Use when publishing, updating, sharing, or finding documents on PD Docs, PD Intelligence's document surface — "push this report to PD Intelligence", "publish this briefing or deck", "share this document with the team", "share it to a dataset", "send it to someone outside the org", "make it public", "get a shareable link", "who can see this document", "revoke access", "update the published report", "find the document I published", "change one number in the report", "act on the comments on this document", "open the document here". Covers publish_document, edit_document, upload_document for large documents, share_document, list_documents (documents and folders views), read_document (content, sharing, download_url, comments views), manage_folders, manage_document_comments, view_document, plus the HTML sandbox. To build the document itself, use pd-intel-report.
 ---
 
 # PD Docs — Publishing, Sharing & Reading Documents
@@ -13,20 +13,19 @@ no PD Intelligence account. These tools cover the whole lifecycle:
 | Goal | Tool |
 |------|------|
 | Create a document / replace one you own or edit as an Editor | `publish_document` |
-| Publish a large body or one already in a file | `begin_document_upload` → `curl -T` or `append_document_chunk` → `finish_document_upload` |
+| Publish a large body or one already in a file | `upload_document`: `step="begin"` → `curl -T` or `step="append"` → `step="finish"` |
 | Change part of a document (a number, a sentence, a section) | `edit_document` |
 | Change who can see a document you own (or edit, while the owner lets Editors share) | `share_document` |
-| Check how any readable document is shared | `get_document_sharing` |
+| Check how any readable document is shared | `read_document(view="sharing")` |
 | Find a document you can read | `list_documents` |
 | Read one document's body | `read_document` (100,000 characters per page) |
-| Save a body to a file without reading it | `get_document_download_url` |
-| See, make, or file into folders | `list_folders`, `create_folder`, `move_to_folder` |
-| Read or answer the comments people left on a document | `list_document_comments`, `comment_on_document`, `resolve_document_comment` |
+| Save a body to a file without reading it | `read_document(view="download_url")` |
+| See, make, or file into folders | `list_documents(view="folders")`, `manage_folders` (`action` = `create` or `move`) |
+| Read or answer the comments people left on a document | `read_document(view="comments")`, `manage_document_comments` (`action` = `comment` or `resolve`) |
 | Show a document to the user, or let them use an interactive one | `view_document` (no body returned; falls back to `reader_url`) |
 
-`publish_document`, `edit_document`, the upload tools, `share_document`,
-`create_folder`, `move_to_folder`, `comment_on_document` and
-`resolve_document_comment` write; the rest read. Every byte you put
+`publish_document`, `edit_document`, `upload_document`, `share_document`,
+`manage_folders` and `manage_document_comments` write; the rest read. Every byte you put
 in `content` or read back is a token, so move bodies **around** the
 conversation when you can: upload from a file, edit in place, download to a
 file.
@@ -50,15 +49,15 @@ here: publishing a document never changes tracked source data.
   GIF, WebP, SVG; 5 MB each) on a document you own, referenced by the
   returned `url`; never inline them as `data:` URIs.
 - **Over ~100 KB, or already in a file: upload instead of `publish_document`.**
-  `begin_document_upload(mime_type?, dataset_id?, document_id?, expected_version?)`
+  `upload_document(step="begin", mime_type?, dataset_id?, document_id?, expected_version?)`
   returns `upload_token` and `upload_url` (both last one hour). With a shell,
   send the file in one line — no bytes pass through you:
   `curl -sT deck.html --fail-with-body "UPLOAD_URL"`. Without one, send
-  ~100 KB pieces with `append_document_chunk(upload_token, index, content)`,
+  ~100 KB pieces with `upload_document(step="append", upload_token, index, content)`,
   `index` from 0 (at most 1 MB a piece, 64 pieces). If the `curl` fails
   (a sandboxed shell may not reach the upload host), send the pieces
   instead with the same `upload_token`. Then
-  `finish_document_upload(upload_token, title, description?)` publishes it
+  `upload_document(step="finish", upload_token, title, description?)` publishes it
   with the same checks and result as `publish_document`. A missing piece is
   named in the error — send it and finish again. Finishing twice returns the
   same document, never a duplicate.
@@ -72,7 +71,7 @@ here: publishing a document never changes tracked source data.
   `read_document`). Missing or stale, the call writes nothing and the error
   names the live version: read the document again before retrying, so you
   never overwrite a teammate's save. This applies to `publish_document` with
-  `document_id`, `edit_document`, and `begin_document_upload` with
+  `document_id`, `edit_document`, and `upload_document(step="begin")` with
   `document_id`. An Editor on the document may update it too, not only the
   owner.
 - **For a small change, `edit_document`, not a republish:**
@@ -159,7 +158,7 @@ recipient.
 
 ## Inspect
 
-`get_document_sharing(document_id)` works on any document you can read,
+`read_document(document_id, view="sharing")` works on any document you can read,
 including ones shared *with* you ("how was this shared with me?").
 `my_role` ("owner" / "editor" / "viewer") and `is_owner` say where you stand.
 `public_url` is null for anyone but the owner, even on a public document.
@@ -171,7 +170,7 @@ datasets and organizations that folder passes down, so check it before saying
 who can read a document. Unreachable documents return the same not-found as
 nonexistent ones.
 
-Both `share_document` and `get_document_sharing` return **two** links, and they
+Both `share_document` and `read_document(view="sharing")` return **two** links, and they
 are not interchangeable:
 
 | Field | Link | Who it is for |
@@ -184,14 +183,15 @@ a **new** URL and every circulated copy of the old one is dead.
 
 ## Folders
 
-`list_folders` shows every folder you can open — yours, ones shared with you,
+`list_documents(view="folders")` shows every folder you can open — yours, ones shared with you,
 your organizations' and Guides — as `{id, parent_id, name, path, kind, my_role,
 can_edit}`. A document inherits its readers from its folder and every folder
-above it, so `move_to_folder(folder_id, document_ids)` is itself a share:
-whoever can read the destination reads the document. `create_folder(name,
-parent_folder_id?)` makes one where `can_edit` is true. `move_to_folder`
-also takes `folder_ids` to move whole folders, and `folder_id: null` moves
-items back to your top level, out of the folder's audience. It moves each item
+above it, so `manage_folders(action="move", folder_id, document_ids)` is
+itself a share: whoever can read the destination reads the document.
+`manage_folders(action="create", name, parent_folder_id?)` makes one where
+`can_edit` is true. A move also takes `folder_ids` to move whole folders, and
+`to_top_level: true` (instead of `folder_id`) moves items back to your top
+level, out of the folder's audience. It moves each item
 on its own and reports `failures` per item; check them.
 Because a move shares, name the destination folder's audience (its people,
 datasets and organizations) and get the user's go-ahead before moving.
@@ -212,7 +212,7 @@ datasets and organizations) and get the user's go-ahead before moving.
   Check `size_bytes` from `list_documents` first: bodies run up to several MB,
   and when the `snippet` already answers the question, skip the read. A saved
   link also carries `link`: `{url, prompt}`.
-- `get_document_download_url(document_id)` returns a 15-minute
+- `read_document(document_id, view="download_url")` returns a 15-minute
   `download_url` — with a shell, `curl -sf -o doc.html "DOWNLOAD_URL"` saves
   the whole body to a file without reading it into the conversation. It
   works for anyone holding it until it expires: it is for you, never for
@@ -261,10 +261,11 @@ or source links in it.
   response; otherwise `list_documents` with a `query` on the title) →
   `edit_document` for a small change; for a rewrite, `publish_document` (or the
   upload) with `document_id` and `expected_version`, omitting `mime_type`.
-- **Revise from feedback:** `list_document_comments(document_id)` for the open
+- **Revise from feedback:** `read_document(document_id, view="comments")` for the open
   threads (`quote` is the text each is about; null means the whole document)
-  → `edit_document` → `comment_on_document(document_id, body, thread_id)` to
-  say what changed → `resolve_document_comment(document_id, thread_id)`.
+  → `edit_document` → `manage_document_comments(action="comment", document_id,
+  body, thread_id)` to say what changed →
+  `manage_document_comments(action="resolve", document_id, thread_id)`.
   Reply before resolving: resolving notifies nobody, and a reply to a resolved
   thread reopens it. A comment posts under the user's name and notifies the
   owner and the thread, and a repeat call posts twice, so get the user's
@@ -274,7 +275,7 @@ or source links in it.
 - **Show it:** when `read_document` says `interactive`, or the user wants to
   look at a document, `view_document(document_id)` opens it in the chat; on a
   client without MCP Apps, give `reader_url` instead.
-- **Audience audit:** `get_document_sharing` → report visibility,
+- **Audience audit:** `read_document(view="sharing")` → report visibility,
   datasets, organizations, `is_global`, (if owner) recipients and public
   link, and the `folder` audience: an empty `shared_with` does not mean
   unshared when the folder passes people, datasets or organizations down.

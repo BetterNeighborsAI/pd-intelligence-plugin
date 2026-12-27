@@ -134,23 +134,23 @@ breakdowns, and time-windowed metrics.
 
 ## Managing the roster (write tools)
 
-`create_creator`, `update_creator` and `delete_creators` change shared data and
-all three need the `creators_manage` capability on the dataset. You cannot read
+`save_creator` (create or update) and `delete_creators` change shared data and
+both need the `creators_manage` capability on the dataset. You cannot read
 a user's capabilities from the tools — attempt the call and report a refusal
 plainly rather than predicting it. Confirm with the user before creating,
 editing, or deleting anything.
 
 **Creating a creator makes the profile only.** A newly created creator has no
 accounts, no posts, and no stats until you group accounts under it with
-`set_account_creator` (see below) — that is expected, not a failure. Say so.
+`configure_account(action="set_creator")` (see below) — that is expected, not a failure. Say so.
 
-- `create_creator(dataset_id, first_name, ...)` — only `first_name` is
-  required; `country` defaults to `"USA"`. `email` doubles as the duplicate
+- `save_creator(dataset_id, first_name, ...)` with no `creator_id` creates
+  one — only `first_name` is required; `country` defaults to `"USA"`. `email` doubles as the duplicate
   key, so a creator sharing an email with a live creator in the dataset is
   refused rather than duplicated. Search with `search_creators` before creating
   to avoid a near-duplicate under a different spelling.
-- `update_creator(dataset_id, creator_id, ...)` — only the fields you pass
-  change. **There is no way to clear a field through this tool**: an omitted
+- `save_creator(dataset_id, creator_id, ...)` updates — only the fields you
+  pass change. **There is no way to clear a field through this tool**: an omitted
   field and an explicit null are the same request. Clearing a value is a
   dashboard action. Check the returned `fields` list to see what was actually
   written.
@@ -164,20 +164,22 @@ accounts, no posts, and no stats until you group accounts under it with
   silently**, so compare `deleted_count` against how many you asked for and
   report the difference instead of assuming it all worked.
 
-**More than a handful of creators or accounts: `start_batch_upload`**, not one
-`create_creator` / `add_account` per row. `start_batch_upload(dataset_id,
-kind="creators"|"accounts", rows)` takes the dashboard template's columns
+**More than a handful of creators or accounts: `manage_batch_upload`**, not
+one `save_creator` / `add_account` per row.
+`manage_batch_upload(dataset_id, action="start", kind="creators"|"accounts",
+rows)` takes the dashboard template's columns
 (creators: `first_name`, `email`, `is_org` required, plus
 `<platform>_url` / `<platform>_tracking_enabled`; accounts: one URL per row
 under `creator_id` or `creator_name`) and checks every profile in the
 background — a **paid** lookup per row, nothing saved yet. Poll
 `get_batch_upload(upload_id)` until `status` is `"ready"`, show the user the
 review (valid/invalid counts, slots needed, rows with errors), then
-`approve_batch_upload` **only after their go-ahead** — saving subscribes the
-valid accounts and starts paid collection — or `discard_batch_upload`.
+`manage_batch_upload(action="approve", upload_id)` **only after their
+go-ahead** — saving subscribes the valid accounts and starts paid collection —
+or `action="discard"`.
 Needs `creators_manage` or `accounts_manage`. A batch cannot mark a main
-channel: for creators with several accounts, call `set_main_channel` after
-approval.
+channel: for creators with several accounts, call
+`configure_account(action="set_main_channel")` after approval.
 
 **Older posts for accounts already collected: `start_backfill`** (one
 platform per run, up to 100 accounts, `days` up to 120 or `posted_after` up to
@@ -213,18 +215,20 @@ each such call**, naming the account and the consequence.
   main-channel mark. Check
   `search_accounts` or the `accounts` table first: the account may already be
   in the dataset.
-- `set_account_creator(dataset_id, account_id, creator_id)` — groups an
-  account under a creator of this dataset; `creator_id=null` ungroups it
+- `configure_account(dataset_id, action="set_creator", account_id,
+  creator_id)` — groups an account under a creator of this dataset;
+  `ungroup=true` (instead of `creator_id`) ungroups it
   (history intact) and drops its main-channel mark. An account grouped under
   a different creator is refused — ungroup first, then regroup.
-- `set_main_channel(dataset_id, account_id, is_main_channel=true)` — marks
+- `configure_account(dataset_id, action="set_main_channel", account_id,
+  is_main_channel=true)` — marks
   the account as its creator's main channel, moving the mark off whichever
   account held it; `false` removes it. The account must be grouped under a
   creator, and a creator-derived dataset refuses it. Confirm with the user
   first, then read it back from `search_creators`
   (`main_channel_account_id`).
-- `set_collection(dataset_id, tracking, account_ids=[…] | creator_id=…)` —
-  pass exactly one of the two. `tracking=false` **pauses**: nothing is
+- `configure_account(dataset_id, action="set_collection", tracking,
+  account_ids=[…] | creator_id=…)` — pass exactly one of the two. `tracking=false` **pauses**: nothing is
   deleted, history stays, and a restart opens a fresh period (the gap stays a
   gap). `tracking=true` spends collection budget, and restarts only accounts
   this dataset has held before — a new account goes through `add_account`.
@@ -235,7 +239,8 @@ each such call**, naming the account and the consequence.
   account and **its whole history from this dataset**: every collection
   period, its creator grouping and the dataset's tags on it, and every past
   total is recomputed without it. **Irreversible.** It is not pausing — if the
-  user wants to stop collecting, that is `set_collection(tracking=false)`;
+  user wants to stop collecting, that is
+  `configure_account(action="set_collection", tracking=false)`;
   ask which they mean. The handle must be typed back as `confirm_username`.
   Works only from an OAuth-connected client; an API key is refused, so point
   the user to the dashboard if it is.

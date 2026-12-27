@@ -150,9 +150,9 @@ Offer it every time — an artifact sitting in a local file is not delivered.
    the call is refused for it, publish without `dataset_id`), and a one-line
    `description` naming the period and audience. Mind the 5 MB body cap. Every byte of `content` is a
    token you write out, so for a rendered deck over ~100 KB or one already in a
-   file, use the upload in `pd-intel-documents` (`begin_document_upload` →
-   `curl -T`, or `append_document_chunk` pieces when there is no shell or the
-   `curl` cannot reach the upload host → `finish_document_upload`) instead.
+   file, use the upload in `pd-intel-documents` (`upload_document`:
+   `step="begin"` → `curl -T`, or `step="append"` pieces when there is no shell
+   or the `curl` cannot reach the upload host → `step="finish"`) instead.
    Images (a chart PNG, a logo) never go in as `data:` URIs: publish first,
    then `upload_document_asset(document_id, filename, content_base64)` for
    each image, and point `<img src>` at the returned `url` with

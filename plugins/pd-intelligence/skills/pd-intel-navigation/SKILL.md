@@ -16,7 +16,7 @@ accounts, posts, and documents.
 1. Call `list_datasets` first. Every dataset-scoped tool requires a
    `dataset_id` (integer `id` from the results). The exceptions are the
    news and podcast tools, which are global — see their rows below — and
-   the email tools, which start from `list_email_places` instead.
+   the email tools, which start from `get_email_context` instead.
 2. Match the user's request to a dataset by name/description. If it's
    ambiguous which dataset they mean, ask — don't guess.
 3. Datasets can be empty or newly created. If a query returns nothing,
@@ -104,25 +104,27 @@ before each of these calls**, naming the account or post and the consequence:
   even though nothing is written. With `confirm=true`, `add_account` **starts
   paid collection** (and may use one of the org's subscription slots);
   `add_post` saves the post.
-- `set_collection(tracking=true)` spends collection budget; `tracking=false`
-  stops collection for the dataset.
+- `configure_account(action="set_collection", tracking=true)` spends
+  collection budget; `tracking=false` stops collection for the dataset.
 - `erase_account` — erases the account's whole history **from this dataset**;
-  irreversible, and every past total changes. Pausing is `set_collection`.
+  irreversible, and every past total changes. Pausing is `configure_account(action="set_collection")`.
 - `update_account` — edits the **pooled** record, so the change reaches every
   dataset that collects the account (system admin only).
-- `start_batch_upload` (**paid** lookups) and `approve_batch_upload` (starts
-  **paid** collection); `start_backfill` (a **paid** scrape).
-- `send_broadcast`, `retry_broadcast`, `send_email_edition` — real email that
-  cannot be recalled. `update_email(is_enabled=true)` starts scheduled sends.
-  `add_email_subscribers` needs `consent=true`, which only the user can vouch
-  for. `delete_email` and `remove_email_subscriber` are deletes.
+- `manage_batch_upload(action="start")` (**paid** lookups) and
+  `manage_batch_upload(action="approve")` (starts **paid** collection);
+  `start_backfill` (a **paid** scrape).
+- `send_broadcast` (`mode="live"` or `"retry"`), `send_email_edition` — real
+  email that cannot be recalled. `save_email` with `is_enabled: true` starts
+  scheduled sends. `manage_org_email(action="add_subscribers")` needs
+  `consent=true`, which only the user can vouch for. `delete_email` and
+  `manage_org_email(action="remove_subscriber")` are deletes.
   `send_email_test` emails you and any `also_send_to` addresses, and
-  `discard_email_edition` throws away a waiting edition for good.
-- `make_image`, `make_video`, `make_music`, `narrate` and
-  `split_image_into_layers` spend AI credits. Price it first with the matching
-  `estimate_image` (`task="layers"` for a split), `estimate_video`,
-  `estimate_music` or `estimate_narration` (free), show the user the cost, and
-  call only after their yes. Pass an `idempotency_key` and reuse it on a retry,
+  `manage_email_edition(action="discard")` throws away a waiting edition for
+  good.
+- `make_image` (also `task="layers"` for a layer split), `make_video`,
+  `make_music` and `narrate` spend AI credits. Price it first with
+  `estimate_ai` (`kind` = `image`, `video`, `music` or `voice`; free), show
+  the user the cost, and call only after their yes. Pass an `idempotency_key` and reuse it on a retry,
   so a retry never pays twice.
 - The `admin_*` tools change who can see and do what (users, organizations,
   dataset access, capabilities, entitlements, seat and email limits). The ones
@@ -141,7 +143,19 @@ no filters; `search_posts`, `get_post_detail`, `get_account_detail` and
 `list_commenters(commenter_id=)` + `search_comments(commenter_id=)`;
 `get_comment_thread` → `search_comments(root_comment_id=)`;
 `get_dashboard_stats` → `get_totals(comparison_days=)`; `get_creator_detail`
-→ `search_creators(creator_id=)`. Paid-promotion fields
+→ `search_creators(creator_id=)`. Many single-purpose tools were merged into
+one tool with an `action`, `view`, `mode` or `step` argument: the news tools →
+`get_news(view=)` and `get_news_trends(mode=)`; smart tags →
+`manage_smart_tag(action=)` and `inspect_smart_tag`; `create_tag`/`update_tag`
+→ `save_tag`; `create_creator`/`update_creator` → `save_creator`;
+`set_account_creator`/`set_main_channel`/`set_collection` →
+`configure_account(action=)`; batch uploads → `manage_batch_upload(action=)`;
+folders → `list_documents(view="folders")` and `manage_folders(action=)`;
+document sharing, download links and comments → `read_document(view=)` and
+`manage_document_comments`; large uploads → `upload_document(step=)`;
+`list_email_places` → `get_email_context`; email and broadcast reads →
+`get_emails` and `get_broadcasts`; the AI catalog, estimates and job polling →
+`get_ai_catalog`, `estimate_ai` and `get_ai_job`. Paid-promotion fields
 (`is_paid`, `amount_paid`, …) are no longer returned — PD records no payments.
 
 ## How these skills fit together
@@ -190,20 +204,20 @@ Distribute puts it in PD Docs. Curation (`pd-intel-tagging`), bulk extraction
 | What comments say more or less than the period before | `get_rising_terms` (`date_from`/`date_to`, tag and platform filters; computed in the warehouse) |
 | Available labels | `list_tags` |
 | Audience overlap between accounts | `get_cross_account_commenters` (reads the full table — do not reimplement in SQL) |
-| Create/edit/delete tags, tag entities in bulk | `create_tag`, `update_tag`, `delete_tag`, `tag_entities` — **writes**; see the `pd-intel-tagging` skill |
-| A tag that keeps applying a description (smart tag) | `create_smart_tag` (review with `confirm=false`, create with `confirm=true` after the user agrees), `get_smart_tag_status`, `explain_smart_tag_item`, `update_smart_tag`, `create_smart_subtags` — **writes**; see the `pd-intel-tagging` skill |
-| Add/edit/remove creators | `create_creator`, `update_creator`, `delete_creators` — **writes**, need `creators_manage`; see the `pd-intel-creators` skill |
-| Add many creators or accounts at once | `start_batch_upload` → `get_batch_upload` (poll until `ready`) → `approve_batch_upload` only after the user's go-ahead (**paid** lookups and collection); see the `pd-intel-creators` skill |
+| Create/edit/delete tags, tag entities in bulk | `save_tag` (no `tag_id` creates, `tag_id` updates), `delete_tag`, `tag_entities` — **writes**; see the `pd-intel-tagging` skill |
+| A tag that keeps applying a description (smart tag) | `manage_smart_tag` (`action` = `create`, `update` or `subtags`; review with `confirm=false`, apply with `confirm=true` after the user agrees), `inspect_smart_tag` (status; with `tag_id`, `entity_type` and `entity_id` it explains one item) — **writes**; see the `pd-intel-tagging` skill |
+| Add/edit/remove creators | `save_creator` (no `creator_id` creates, `creator_id` updates), `delete_creators` — **writes**, need `creators_manage`; see the `pd-intel-creators` skill |
+| Add many creators or accounts at once | `manage_batch_upload(action="start")` → `get_batch_upload` (poll until `ready`) → `manage_batch_upload(action="approve")` (or `"discard"`) only after the user's go-ahead (**paid** lookups and collection); see the `pd-intel-creators` skill |
 | Pull older posts for tracked accounts | `start_backfill` (**paid**, needs `backfills_run`, one platform per run, get the user's go-ahead) and `get_backfill` to track it |
-| Add an account, group it under a creator, mark the main channel, start/stop collection, erase it from the dataset | `add_account` (two-step, **paid**), `set_account_creator`, `set_main_channel`, `set_collection`, `erase_account` (**irreversible**, OAuth only) — **writes**, need `accounts_manage`; `update_account` (pooled record, system admin). See the `pd-intel-creators` skill |
+| Add an account, group it under a creator, mark the main channel, start/stop collection, erase it from the dataset | `add_account` (two-step, **paid**), `configure_account` (`action` = `set_creator`, `set_main_channel` or `set_collection`), `erase_account` (**irreversible**, OAuth only) — **writes**, need `accounts_manage`; `update_account` (pooled record, system admin). See the `pd-intel-creators` skill |
 | Add a missing post by URL | `add_post` (two-step, **paid** check) — **write**, needs `content_edit`; see the `pd-intel-creators` skill |
-| Find / re-read a document already published | `list_documents` (metadata, `query` full-text search over title, description and body), `read_document` (100,000 characters a page), `get_document_download_url` (save a body to a file), `list_folders` — reads; drafts never appear |
-| Publish / share / audit / file a document | `publish_document` (whole body, 5 MB cap), `edit_document` (small changes), `begin_document_upload` → `finish_document_upload` (large or from a file), `share_document`, `create_folder`, `move_to_folder` — **writes**; `get_document_sharing` reads; see the `pd-intel-documents` skill |
-| Custom emails | `list_email_places` **first**, then `list_emails`, `get_email`, `create_email` (always saved Off), `preview_email` (runs the AI writer, 2 per minute), `update_email` (`is_enabled: true` turns it On — show a preview and get a go-ahead first); organization emails also use `get_org_email_context`, `list_email_editions`, `get_email_edition`, `update_email_edition` (fix a waiting draft or failed edition before sending), `send_email_edition`, `list_email_subscribers`, `update_org_email_settings` (`mailing_address` is required before a newsletter can go On), `preview_email_design` (layout and look, no AI call) and `upload_email_image` (the URL is public) (OAuth only). `send_*` tools send for real — never without an explicit yes |
-| Broadcasts to PD users (no `list_email_places` step) | `create_broadcast_draft` (edit with `update_broadcast_draft`; images via `upload_broadcast_image`), open `preview_url`, `send_broadcast_test`, then `send_broadcast` with `expected_recipients` = the draft's `reach` from `list_broadcasts`, only after an explicit yes; `list_broadcast_recipients` before `retry_broadcast` |
-| News coverage, media framing, headline trends | `get_news_briefing`, `list_news_dates`, `get_news_outlet`, `get_news_roundup`, `get_news_trend`, `get_news_word_cloud` — **no `dataset_id`**; global, need the `news` entitlement, may be absent from your tools entirely; see the `pd-intel-news` skill |
-| Who has access, users, organizations, capabilities | `admin_get_user_access`, `admin_get_dataset_access`, `admin_get_organization`, `admin_list_users`, `admin_list_organizations`, `admin_permission_catalog` read; the other `admin_*` tools are **writes** (preview with no `expected_people` first, then a yes) and appear only for admins |
-| AI images, video, music, narration | `get_ai_credits` (credits left), `list_image_models` / `list_video_models` / `list_music_models` / `list_voices`, then `estimate_*` and the user's yes before `make_image`, `make_video`, `make_music`, `narrate`, `split_image_into_layers` (**spend credits**); poll `get_image` / `get_video` / `get_music_track` / `get_narration` with `wait=20` until done. Not dataset-scoped; `organization_id` picks who pays |
+| Find / re-read a document already published | `list_documents` (metadata, `query` full-text search over title, description and body), `read_document` (100,000 characters a page), `read_document(view="download_url")` (save a body to a file), `list_documents(view="folders")` — reads; drafts never appear |
+| Publish / share / audit / file a document | `publish_document` (whole body, 5 MB cap), `edit_document` (small changes), `upload_document` (`step` = `begin` → `append` → `finish`; large or from a file), `share_document`, `manage_folders` (`action` = `create` or `move`), `manage_document_comments` — **writes**; `read_document(view="sharing")` and `read_document(view="comments")` read; see the `pd-intel-documents` skill |
+| Custom emails | `get_email_context` **first** (no `organization_id` lists the places; with one, that org's datasets, members, subscribers and settings), then `get_emails` (list, `view="settings"` or `view="editions"`), `save_email` (no `email_id` creates, always saved Off; `is_enabled: true` turns it On — show a preview and get a go-ahead first), `preview_email` (`mode="live"` runs the AI writer, 2 per minute; `"design"` renders layout and look with no AI call; `"edition"` shows a saved edition); organization emails also use `manage_email_edition` (`action="update"` fixes a waiting draft or failed edition before sending), `send_email_edition`, `manage_org_email` (subscribers and settings; `mailing_address` is required before a newsletter can go On) and `upload_email_image` (the URL is public) (OAuth only). `send_*` tools send for real — never without an explicit yes |
+| Broadcasts to PD users (no `get_email_context` step) | `save_broadcast_draft` (no `broadcast_id` creates, `broadcast_id` edits; images via `upload_broadcast_image`), open `preview_url`, `send_broadcast(mode="test")`, then `send_broadcast(mode="live")` with `expected_recipients` = the draft's `reach` from `get_broadcasts`, only after an explicit yes; `get_broadcasts(broadcast_id=…)` before `send_broadcast(mode="retry")` |
+| News coverage, media framing, headline trends | `get_news` (`view` = `briefing`, `roundup`, `outlet` or `dates`), `get_news_trends` (`mode` = `trend` or `word_cloud`) — **no `dataset_id`**; global, need the `news` entitlement, may be absent from your tools entirely; see the `pd-intel-news` skill |
+| Who has access, users, organizations, capabilities | `admin_inspect` (`target` = `users`, `user`, `dataset`, `organizations`, `organization` or `permissions`) reads; the other `admin_*` tools are **writes** (preview with no `expected_people` first, then a yes) and appear only for admins |
+| AI images, video, music, narration | `get_ai_catalog` (models, voices and credits left; `kind="credits"` for credits alone), then `estimate_ai` and the user's yes before `make_image` (`task="layers"` splits a picture), `make_video`, `make_music`, `narrate` (**spend credits**); poll `get_ai_job(kind=…, id=…, wait=20)` until done. Not dataset-scoped; `organization_id` picks who pays |
 | Podcast people, episodes, transcripts | `podiverse_search_people`, `podiverse_get_person_activity`, `podiverse_get_podcast_episodes`, `podiverse_get_episode_transcript` — **no `dataset_id`**; global, need the `Podiverse-MCP` entitlement, and are absent from your tool list entirely without it |
 
 ## Pitfalls (verified against live data)
