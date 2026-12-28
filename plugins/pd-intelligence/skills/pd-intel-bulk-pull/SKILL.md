@@ -350,13 +350,14 @@ Two mechanisms actually work. Use one:
    this is not an optimization — it is the only way the pull completes at
    all. Give each subagent the exact filters and forbid it from returning
    post text.
-2. **Let the host spill oversized results to disk** (host-dependent). Some
-   hosts write a too-large tool result to a file and hand the caller a path
-   instead of the payload, which can then be appended to the cache without
-   the rows ever being read into context. Where this happens it's ideal —
-   but don't count on it. It's host-specific, and **small results still come
-   back inline**, so the last page of every partition lands in context
-   regardless.
+2. **Ask for page results as files** (host-dependent). Every PD tool takes
+   `_save_result_to_file: true`: where the host supports it, a large result
+   comes back as a file path plus a short preview, and you append it to the
+   cache with `jq` without the rows entering context. Pass it on every page
+   call (SQL keyset pages, `search_comments`, `list_commenters`). Don't count
+   on it alone: hosts that ignore the flag return the rows inline, and
+   **small results still come back inline**, so the last page of every
+   partition lands in context regardless.
 
 If neither is available — a single agent, no subagents, no spilling — then
 be honest about the ceiling. Pull what fits (a few thousand rows), label the
