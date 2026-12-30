@@ -64,7 +64,11 @@ quotes, counts, and ids — not vibes.
    topic or period, not one post. A platform missing from
    `capture.platforms` has no measured share: say so, and never borrow
    another platform's. State both numbers and the share, and say
-   how many held comments you read, before generalizing.
+   how many held comments you read, before generalizing. Big accounts
+   dominate a topic's comment volume: to read smaller accounts' audience
+   apart, pass `size_tiers` (`nano` <10K, `micro`, `mid`, `macro`, `mega`
+   1M+, `unknown`) to `get_comment_summary`, `search_comments`,
+   `list_commenters` or `get_rising_terms`.
 4. **Read actual comments**: `search_comments` with `post_id` (or `search`
    keywords with `date_from`/`date_to`: a text search with no date, post,
    thread or commenter covers only the last 30 days and says so in
@@ -102,7 +106,7 @@ quotes, counts, and ids — not vibes.
    `min_accounts`, dates) finds them in one call instead of many
    `search_comments` passes.
 7. **What changed in the conversation**: `get_rising_terms` with the period
-   as `date_from`/`date_to` (tag and `platform` filters optional) compares
+   as `date_from`/`date_to` (tag, `platform` and `size_tiers` filters optional) compares
    word and hashtag use against the previous period of the same length —
    `rising` and `falling` terms with `comments_now`, `comments_before`,
    `ratio` and two example comments each. It is computed in the warehouse,
