@@ -23,8 +23,10 @@ PD Docs renders the document with `sandbox="allow-scripts"` and nothing else.
 
 - **Scripts and CDN libraries load.** D3 and three.js both work, WebGL included.
 - **All storage throws.** `localStorage`, `sessionStorage` and IndexedDB raise
-  in an opaque origin — reading one at load time blanks the document. Hold every
-  bit of state in a plain JS variable. There is no "remember my filter".
+  in an opaque origin — reading one at load time blanks the document. Hold
+  per-reader state in a plain JS variable; there is no "remember my filter".
+  Data the owner saves for every reader goes in `window.pd.storage` (see
+  `pd-intel-documents`).
 - **No forms.** Build controls as `<button>`, `<input type="range">` and
   scripted `<select>` handlers, never inside a `<form>`.
 - **No new tabs.** Any source URL must also appear as visible text.

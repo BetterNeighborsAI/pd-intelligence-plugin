@@ -1,6 +1,6 @@
 ---
 name: pd-intel-documents
-description: Use when publishing, updating, sharing, or finding documents on PD Docs, PD Intelligence's document surface — "push this report to PD Intelligence", "publish this briefing or deck", "share this document with the team", "share it to a dataset", "send it to someone outside the org", "make it public", "get a shareable link", "who can see this document", "revoke access", "update the published report", "find the document I published", "change one number in the report", "act on the comments on this document", "open the document here". Covers publish_document, edit_document, upload_document for large documents, share_document, list_documents (documents and folders views), read_document (content, sharing, download_url, comments views), manage_folders, manage_document_comments, view_document, plus the HTML sandbox. To build the document itself, use pd-intel-report.
+description: Use when publishing, updating, sharing, or finding documents on PD Docs, PD Intelligence's document surface — "push this report to PD Intelligence", "publish this briefing or deck", "share this document with the team", "share it to a dataset", "send it to someone outside the org", "make it public", "get a shareable link", "who can see this document", "revoke access", "update the published report", "find the document I published", "change one number in the report", "act on the comments on this document", "open the document here", "what data is saved in this document". Covers publish_document, edit_document, upload_document for large documents, share_document, list_documents (documents and folders views), read_document (content, sharing, download_url, comments, assets, data views), manage_folders, manage_document_comments, view_document, plus the HTML sandbox. To build the document itself, use pd-intel-report.
 ---
 
 # PD Docs — Publishing, Sharing & Reading Documents
@@ -22,6 +22,8 @@ no PD Intelligence account. These tools cover the whole lifecycle:
 | Save a body to a file without reading it | `read_document(view="download_url")` |
 | See, make, or file into folders | `list_documents(view="folders")`, `manage_folders` (`action` = `create` or `move`) |
 | Read or answer the comments people left on a document | `read_document(view="comments")`, `manage_document_comments` (`action` = `comment` or `resolve`) |
+| List the images attached to a document | `read_document(view="assets")` |
+| Read or seed an interactive document's stored data | `read_document(view="data")`; write with `data_edits` on `edit_document` or `publish_document` |
 | Show a document to the user, or let them use an interactive one | `view_document` (no body returned; falls back to `reader_url`) |
 
 `publish_document`, `edit_document`, `upload_document`, `share_document`,
@@ -83,6 +85,16 @@ here: publishing a document never changes tracked source data.
 - `dataset_id` records provenance only; it grants nobody access, and setting
   it requires the `documents_manage` capability on that dataset. Access is
   entirely `share_document`'s job.
+- **Stored data.** Each document has one key-value store (5,000 keys, 20 MiB,
+  256 KiB a value) that its HTML reads and writes through `window.storage` /
+  `window.pd.storage`. Anyone who can read the document can read it; only the
+  owner can write it. Check it with `read_document(view="data")` (keys and usage;
+  `keys=[...]` for values). Seed or change it with `data_edits`
+  (`[{key, value}]`, `value: null` deletes, at most 64 per call, all or nothing)
+  on `publish_document` or `edit_document`; on `edit_document` it needs no
+  `edits` or `expected_version`. `edit_document(clear_data=true)` wipes the
+  store: read `view="data"` first, tell the user the key count, and only clear
+  after their yes. The store survives republishing.
 - Renaming a document re-slugs it. Retitle freely before sharing; after wide
   sharing, prefer keeping the title stable.
 
@@ -95,7 +107,7 @@ A new document is **private to you** until you share it.
 it), `dataset_ids` (everyone with access to those datasets can read),
 `organization_ids` (every member of those organizations; you must belong to
 each — `shareable_organizations` in the response lists them), `emails` (named
-people, as `role` `"viewer"` or `"editor"`), `is_global` (publish as a Guide
+people, as `role` `"viewer"`, `"commenter"` (read and comment) or `"editor"`), `is_global` (publish as a Guide
 for every platform member — system admins only), and `remove_dataset_ids` /
 `remove_organization_ids` / `remove_emails`.
 
@@ -242,8 +254,8 @@ that `document_id` and its `version`.
   the tool equivalents, for when you need to find one yourself.
 
 **Everything published as HTML renders inside a locked-down sandbox on every one
-of those surfaces.** It decides what your document may do — no stored state, no
-forms, and cited links that do not open. Read
+of those surfaces.** It decides what your document may do — no browser storage
+(only the document's own store, above), no forms, and cited links that do not open. Read
 `references/pd-docs-runtime.md` before publishing anything with scripts, charts,
 or source links in it.
 

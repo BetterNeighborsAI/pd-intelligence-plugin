@@ -16,8 +16,9 @@ fullscreen dialog, and explorer thumbnails.
 |---|---|---|
 | `<script>`, CDN loads | **yes** | D3 and three.js are viable, WebGL included. Pin exact versions. |
 | WebGL / canvas | **yes** | Budget for low-end laptops; provide a static fallback. |
-| `localStorage`, `sessionStorage`, IndexedDB | **no — they throw** | The origin is opaque, so *reading* one raises `SecurityError`. An unguarded access at load time blanks the entire document. Keep all state in memory. |
-| `document.cookie` | no | No persistence of any kind is available. |
+| `localStorage`, `sessionStorage`, IndexedDB | **no — they throw** | The origin is opaque, so *reading* one raises `SecurityError`. An unguarded access at load time blanks the entire document. |
+| `document.cookie` | no | Use the document store below. |
+| `window.storage`, `window.pd.storage` | **yes** | Injected before your scripts run: one key-value store per document (`get`, `set`, `delete`, `list`; `window.pd.storage` adds `getPrefix`, `expectedVersion` and `capabilities`). Every reader sees the same values and only the owner can write, so check `window.pd.storage.capabilities.canWrite` before showing save controls. Per-reader state (a filter, a tab) stays in memory. |
 | `<form>` submission | no | Build inputs as scripted controls, never a form. |
 | `window.open`, `target="_blank"` | **blocked** | A cited link opens nothing at all. |
 | A plain `<a href>` | navigates **the frame itself** | The reader loses your document and has no back button. |
@@ -32,7 +33,7 @@ claim — `@handle · 2026-08-14 · intel.example/p/123` — so a reader can cop
 An anchor whose text is "source" is worse than useless here: it looks
 clickable, does nothing when clicked, and hides the URL it was standing in for.
 
-**2. Never touch storage, not even defensively.** A library that probes
+**2. Never touch browser storage, not even defensively.** Use `window.pd.storage` instead. A library that probes
 `localStorage` on load takes the document down with it. If you must use one,
 wrap the access:
 
