@@ -254,9 +254,11 @@ Distribute puts it in PD Docs. Curation (`pd-intel-tagging`), bulk extraction
   max 100 per page) and return `total` — cite the total, and page through
   only when you actually need more items. In SQL, count with `count(*)` rather
   than counting returned rows; results stop at 500 rows.
-- **Tags come in two kinds** (permanent and CLAI tags) and are scoped per
-  dataset. Filter by `tag_names`/`clai_tag_names` — names resolve within the
-  dataset. Account tag filters inherit from the parent creator.
+- **Tag filters take permanent tags only** (`tag_names` or `tag_ids`; names
+  resolve within the dataset). No tool accepts a `clai_tag_names` argument.
+  Inheritance differs by tool: accounts match their creator's tags, creators
+  and commenters match direct tags only, comments match their commenter's and
+  parent post chain's tags.
 - **A read that times out or says "temporarily unavailable"** is not an
   empty answer. Retry once a few minutes later, one call at a time; if it
   fails again, get the number another way (`run_analytics_sql` `count(*)` with
