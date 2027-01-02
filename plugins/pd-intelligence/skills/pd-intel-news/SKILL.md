@@ -122,7 +122,7 @@ it. Point the user to the News page in the app.
 ### `get_news(view="roundup")` — the latest week
 
 Takes no arguments and returns **only the latest week** — there is no way to
-request an earlier one. Fields: `period_start`, `period_end`,
+request an earlier one. Check `available` first. Fields: `period_start`, `period_end`,
 `days_with_data`, `total_headlines`, `total_outlets`, `week_in_one_sentence`,
 `issues` (sorted by `total_prominence`, each with an `ecosystem_breakdown` and
 `events` carrying `peak_date` and `days_covered`), `ecosystem_narratives`,
@@ -174,8 +174,9 @@ row is `{term, trend_score, total, daily, by_ecosystem}`.
 ### `get_news_trends(mode="word_cloud")` — weighted headline words
 
 `scope` is `"all"`, an ecosystem `id`, or an outlet `slug`. `method` is
-`"frequency"` (most used) or `"distinctive"` (words this scope uses more than
-every other outlet). `days` is `1` or `7` only. Returns
+`"frequency"` (most used) or `"distinctive"` (words this scope uses at least
+twice and more than the other outlets). One outlet on one day often has too
+few headlines for `"distinctive"` and returns no words: use `days: 7`. `days` is `1` or `7` only. Returns
 `{briefing_date, available, dates, scope: {id, label, color}, headline_count,
 words: [{text, weight}]}`.
 
